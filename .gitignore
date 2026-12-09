@@ -1,0 +1,9 @@
+# Local site videos / large media (do not upload to GitHub)
+*.mp4
+*.mov
+*.avi
+PXL_20261208_095907653.mp4
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
