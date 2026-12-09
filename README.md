@@ -9,10 +9,10 @@ Interactive 2D/3D room planner and contractor electrical/floor plan generator fo
 
 ## What You Can Do
 
-- **Explore 2-Zone Layouts:** Switch between *Option A (Folding Wall at Column)*, *Option B (Acoustic Glass Partition + Door)*, *Option C (Spacious Counseling at 3.70 m)*, and *Option D (Existing Room)* — or drag any furniture piece and slide the partition anywhere.
-- **Toggle Renovation Scope & Soundproofing:** In the **Design** tab, toggle radiator removal, surface-specific wall soundproofing (~7.5 cm build-out), ceiling acoustic clouds, and acoustic door/window replacement to see them reflected in 2D, 3D, and the contractor scope list.
+- **Explore 2-Zone Layouts (Stage 1: Design):** Switch between templates in the **1 Design** stage—focused purely on interior furniture, desk & counseling arrangements, zone partition, and finishes without electrical clutter. Click **+ Save Proposal** (or open **Proposals**) to collect layout options by person.
+- **Technical Scope & Soundproofing (Stage 2: Engineer):** Switch to **2 Engineer** to access **Scope** (surface-specific wall soundproofing, ceiling acoustic clouds, acoustic door/window replacement), **Room** dimensions, **Elevations & Schedule**, and contractor handover tools.
 - **Test Folding Wall Open vs. Closed:** Click **Folding Wall: Open/Closed** in the top bar to see how the room opens up in both 2D and 3D.
-- **Plan Outlets & Switches for Your Contractor:** Go to the **Electrical** tab, pick an outlet, data port, switch, dimmer, sconce, ceiling light, or AC spur, and click any wall (or ceiling) in the 2D plan. Drag symbols along walls, edit exact height AFF (cm) and notes in **Inspector**, and view all 4 walls in **Elevations & Schedule**.
+- **Design Outlets & Switches from Scratch (Stage 2: Engineer):** Go to the **Electrical** tab, use **Clear All Points** if starting completely fresh, pick an outlet, data port, switch, dimmer, sconce, ceiling light, or AC spur, and click any wall (or ceiling) in the 2D plan. Drag symbols along walls, edit exact height AFF (cm) and notes in **Inspector**, and view all 4 walls in **Elevations & Schedule**.
 - **Furniture Ordering & Sizing Guide:** Open **Elevations & Schedule** to view recommended furniture dimensions (cm) and clearance notes tailored to the 3.22 m room width.
 - **Print Contractor PDF:** Click **Print Contractor PDF** to print or save a clean 3-page A4 landscape pack (Page 1: Dimensioned Floor, Soundproofing & Electrical Plan; Page 2: 4 Wall Elevations, Electrical Schedule & Contractor Scope; Page 3: Furniture Ordering & Sizing Guide).
 - **Save Changes:** Click **Save** to persist your edits directly to `room-config.json`.

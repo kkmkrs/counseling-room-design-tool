@@ -9,16 +9,12 @@ window.__ROOM_CONFIG__ = {
     "notes": "VERIFY ON SITE: Stepped bottom wall sums to 8.61 m (0.21 + 4.65 + 0.40 + 3.35), while top straight wall sketch reads 8.35 m (26 cm discrepancy). Door wall sums to 3.22 m (0.42 + 0.95 + 1.50 + 0.35); window wall reads 3.20 m.",
     "contractorScope": [
       {
-        "category": "Demolition & Plumbing",
-        "details": "Remove existing wall radiator under window; cap/recess heating pipes cleanly inside wall/floor."
-      },
-      {
         "category": "Window & Door Replacement",
         "details": "Replace window with acoustic laminated double-glazed thermal-break unit (sill 1.03 m); replace entrance door (0.95 × 2.21 m) with solid-core acoustic door (≥38–42 dB Rw) + automatic drop-down threshold seal & perimeter gaskets."
       },
       {
         "category": "Soundproofing & Acoustics",
-        "details": "Install 50 mm high-density rockwool + decoupled resilient channel + double acoustic gypsum board (~7.5 cm build-out) on the Door Wall (left) only; add wood-slat acoustic wall panels & suspended acoustic ceiling clouds in counseling zone."
+        "details": "Install 50 mm high-density rockwool + decoupled resilient channel + double acoustic gypsum board (~7.5 cm build-out) on the Door Wall (left) only; add suspended acoustic ceiling clouds and soft textiles/framed acoustic art in counseling zone."
       },
       {
         "category": "Partition / Folding Wall",
@@ -26,7 +22,7 @@ window.__ROOM_CONFIG__ = {
       },
       {
         "category": "Electrical & Lighting",
-        "details": "Install all red NEW outlets, Cat6 data ports, 2-zone dimmable lighting circuits, wall sconces, and switches per floor plan & wall elevation heights."
+        "details": "Install all planned outlets, Cat6 data ports, 2-zone dimmable lighting circuits, wall sconces, and switches per floor plan & wall elevation heights."
       },
       {
         "category": "HVAC (New AC)",
@@ -34,7 +30,7 @@ window.__ROOM_CONFIG__ = {
       },
       {
         "category": "Painting & Finishes",
-        "details": "Patch/skim all chased walls and radiator removal zone; prime & paint 2 coats low-VOC matte emulsion; keep/polish existing terrazzo or install floating acoustic-underlay wood flooring."
+        "details": "Patch/skim all chased walls; prime & paint 2 coats low-VOC matte emulsion; keep/polish existing terrazzo or install floating acoustic-underlay wood flooring."
       }
     ],
     "door": {
@@ -46,20 +42,11 @@ window.__ROOM_CONFIG__ = {
     },
     "window": {
       "wall": "right",
-      "offsetFromTop": 0.31,
-      "width": 2.6,
+      "offsetFromTop": 0,
+      "width": 3.22,
       "sillHeight": 1.03,
-      "height": 1.55,
-      "estimated": true
-    },
-    "radiator": {
-      "wall": "right",
-      "offsetFromTop": 1.01,
-      "width": 1.2,
-      "height": 0.65,
-      "depth": 0.12,
-      "bottomAff": 0.15,
-      "estimated": true
+      "height": 1.9,
+      "estimated": false
     },
     "columns": [
       {
@@ -82,30 +69,12 @@ window.__ROOM_CONFIG__ = {
     "beams": [
       {
         "id": "beam-bottom",
-        "label": "Bottom Wall Beam",
+        "label": "Stepped Wall Ceiling Beam",
         "x": 0,
-        "y": 2.76,
+        "y": 3.06,
         "w": 8.61,
-        "d": 0.46,
-        "drop": 0.35
-      },
-      {
-        "id": "beam-left",
-        "label": "Door Wall Beam",
-        "x": 0,
-        "y": 0,
-        "w": 0.3,
-        "d": 3.22,
-        "drop": 0.35
-      },
-      {
-        "id": "beam-right",
-        "label": "Window Wall Beam",
-        "x": 8.31,
-        "y": 0,
-        "w": 0.3,
-        "d": 3.22,
-        "drop": 0.33
+        "d": 0.16,
+        "drop": 0.26
       }
     ]
   },
@@ -118,16 +87,15 @@ window.__ROOM_CONFIG__ = {
   "presets": [
     {
       "id": "option-a-folding",
-      "name": "Option A: Folding Wall at Column",
-      "description": "Bi-fold frosted glass wall aligns with the mid-wall column (5.06 m). Front 5.06 m handles arrival, 2 flexible desks & tea station; sunlit back 3.55 m is a warm counseling zone.",
-      "deskArrangement": "wall-side-by-side",
-      "counselingSeating": "1-chair",
-      "radiatorRemoved": true,
+      "name": "Option A: Counseling Sanctuary + Job Prep",
+      "description": "Bi-fold frosted glass wall at mid-column (5.06 m). Front 5.06 m pairs coaching desks & welcome seating; back 3.55 m is a trauma-informed 120° 1:1 counseling sanctuary.",
+      "deskArrangement": "coaching-wall",
+      "counselingSeating": "one-to-one-angled",
       "soundproofing": {
         "walls": [
           "left"
         ],
-        "ceilingClouds": true,
+        "ceilingClouds": false,
         "doorAcoustic": true,
         "windowAcoustic": true
       },
@@ -169,33 +137,33 @@ window.__ROOM_CONFIG__ = {
           "id": "a-mchair3",
           "type": "modular-chair",
           "label": "Modular Chair 3",
-          "x": 2.5,
-          "y": 2.58,
+          "x": 1.81,
+          "y": 0.86,
           "w": 0.54,
           "d": 0.54,
           "h": 0.82,
           "rot": 180,
           "color": "#6E7F74",
-          "buyingTip": "Unified oak-leg upholstered meeting/task chair (54×54 cm, felt glides, no bulky casters) — works at desks, welcome area, reception, or 4-person island table."
+          "buyingTip": "Scandinavian sculpted bent-oak & upholstered wrap-back chair (~54×54 cm, low 65 cm arms to tuck under 75 cm desks, felt glides)."
         },
         {
           "id": "a-mchair4",
           "type": "modular-chair",
           "label": "Modular Chair 4",
-          "x": 3.25,
-          "y": 2.58,
+          "x": 3.31,
+          "y": 0.86,
           "w": 0.54,
           "d": 0.54,
           "h": 0.82,
           "rot": 180,
           "color": "#6E7F74",
-          "buyingTip": "Matches Modular Chair 1–3; all 4 chairs can pull around the 2-desk island as a 4-seat table."
+          "buyingTip": "Scandinavian sculpted bent-oak & upholstered wrap-back chair (~54×54 cm, low 65 cm arms to tuck under 75 cm desks, felt glides)."
         },
         {
           "id": "a-sidetable",
           "type": "coffee-table",
           "label": "Side Table",
-          "x": 4.05,
+          "x": 4.1,
           "y": 2.68,
           "w": 0.45,
           "d": 0.45,
@@ -221,7 +189,7 @@ window.__ROOM_CONFIG__ = {
           "id": "a-desk1",
           "type": "desk",
           "label": "Workspace Desk 1",
-          "x": 1.3,
+          "x": 1.38,
           "y": 0.08,
           "w": 1.4,
           "d": 0.7,
@@ -234,20 +202,20 @@ window.__ROOM_CONFIG__ = {
           "id": "a-mchair1",
           "type": "modular-chair",
           "label": "Modular Chair 1",
-          "x": 1.73,
-          "y": 0.85,
+          "x": 2.55,
+          "y": 2.56,
           "w": 0.54,
           "d": 0.54,
           "h": 0.82,
-          "rot": 180,
+          "rot": 168,
           "color": "#6E7F74",
-          "buyingTip": "Unified oak-leg upholstered meeting/task chair (54×54 cm, felt glides, no bulky casters) — works at desks, welcome area, reception, or 4-person island table."
+          "buyingTip": "Scandinavian sculpted bent-oak & upholstered wrap-back chair (~54×54 cm, low 65 cm arms to tuck under 75 cm desks, felt glides)."
         },
         {
           "id": "a-desk2",
           "type": "desk",
           "label": "Workspace Desk 2",
-          "x": 2.78,
+          "x": 2.88,
           "y": 0.08,
           "w": 1.4,
           "d": 0.7,
@@ -260,14 +228,14 @@ window.__ROOM_CONFIG__ = {
           "id": "a-mchair2",
           "type": "modular-chair",
           "label": "Modular Chair 2",
-          "x": 3.21,
-          "y": 0.85,
+          "x": 3.35,
+          "y": 2.56,
           "w": 0.54,
           "d": 0.54,
           "h": 0.82,
-          "rot": 180,
+          "rot": 192,
           "color": "#6E7F74",
-          "buyingTip": "Matches Modular Chair 1; soft felt glides protect terrazzo & wood."
+          "buyingTip": "Scandinavian sculpted bent-oak & upholstered wrap-back chair (~54×54 cm, low 65 cm arms to tuck under 75 cm desks, felt glides)."
         },
         {
           "id": "a-rug",
@@ -283,23 +251,10 @@ window.__ROOM_CONFIG__ = {
           "buyingTip": "200 × 230 cm thick low-pile wool/cotton rug + felt pad — absorbs footstep & speech echo."
         },
         {
-          "id": "a-acoustic",
-          "type": "acoustic-panel",
-          "label": "Acoustic Wood Slat Panel",
-          "x": 5.65,
-          "y": 0.01,
-          "w": 2.2,
-          "d": 0.04,
-          "h": 2.2,
-          "rot": 0,
-          "color": "#A3784E",
-          "buyingTip": "Oak wood slats on 9–12 mm recycled PET acoustic felt backing behind sofa (absorbs mid/high voice)."
-        },
-        {
           "id": "a-sofa",
           "type": "sofa",
           "label": "Client Sofa (2-Seat)",
-          "x": 5.85,
+          "x": 6,
           "y": 0.08,
           "w": 1.75,
           "d": 0.85,
@@ -312,34 +267,34 @@ window.__ROOM_CONFIG__ = {
           "id": "a-therapist",
           "type": "armchair",
           "label": "Therapist Armchair",
-          "x": 6.5,
-          "y": 2.22,
-          "w": 0.8,
-          "d": 0.82,
+          "x": 6.62,
+          "y": 2.24,
+          "w": 0.76,
+          "d": 0.78,
           "h": 0.85,
-          "rot": 180,
+          "rot": 162,
           "color": "#6E7F74",
           "buyingTip": "78–82 cm supportive lounge armchair (43–45 cm seat height) with wooden/upholstered arms."
         },
         {
-          "id": "a-credenza-b",
-          "type": "credenza",
-          "label": "Low Console & Masking",
-          "x": 5.38,
-          "y": 2.79,
+          "id": "a-bookshelf",
+          "type": "bookshelf",
+          "label": "Counseling Bookcase & Storage",
+          "x": 5.32,
+          "y": 2.82,
           "w": 0.9,
-          "d": 0.38,
-          "h": 0.75,
-          "rot": 0,
+          "d": 0.36,
+          "h": 1.95,
+          "rot": 180,
           "color": "#C49A6C",
-          "buyingTip": "Compact 38 cm deep cabinet inside bay for tissues, clock & white-noise sound-masking unit."
+          "buyingTip": "Half-closed slim bookcase (34–36 cm deep fits flush in stepped bay): locked lower cabinet for files/art supplies + curated open shelves above for books, baskets & sound masking."
         },
         {
           "id": "a-ctable",
           "type": "coffee-table",
           "label": "Session Table",
-          "x": 6.45,
-          "y": 1.25,
+          "x": 6.52,
+          "y": 1.24,
           "w": 0.75,
           "d": 0.75,
           "h": 0.44,
@@ -351,8 +306,8 @@ window.__ROOM_CONFIG__ = {
           "id": "a-lamp",
           "type": "floor-lamp",
           "label": "Warm Floor Lamp",
-          "x": 7.75,
-          "y": 0.18,
+          "x": 7.98,
+          "y": 0.16,
           "w": 0.38,
           "d": 0.38,
           "h": 1.62,
@@ -364,8 +319,8 @@ window.__ROOM_CONFIG__ = {
           "id": "a-plant2",
           "type": "plant",
           "label": "Window Plant",
-          "x": 7.85,
-          "y": 2.65,
+          "x": 7.96,
+          "y": 2.66,
           "w": 0.42,
           "d": 0.42,
           "h": 1.35,
@@ -375,62 +330,6 @@ window.__ROOM_CONFIG__ = {
         }
       ],
       "electrical": [
-        {
-          "id": "a-int1",
-          "code": "INT1",
-          "type": "INT",
-          "status": "existing",
-          "wall": "left",
-          "pos": 0.22,
-          "heightAff": 1.35,
-          "circuit": "EXISTING",
-          "notes": "Existing intercom & entry wall stub switches"
-        },
-        {
-          "id": "a-s0",
-          "code": "S0",
-          "type": "SW1",
-          "status": "existing",
-          "wall": "left",
-          "pos": 1.52,
-          "heightAff": 1.15,
-          "circuit": "EXISTING",
-          "notes": "Existing entry switch location (to be upgraded to S1)"
-        },
-        {
-          "id": "a-e0a",
-          "code": "E0a",
-          "type": "DP",
-          "status": "existing",
-          "wall": "bottom",
-          "pos": 5.55,
-          "heightAff": 0.3,
-          "circuit": "EXISTING",
-          "notes": "Existing power outlets past mid-column"
-        },
-        {
-          "id": "a-e0b",
-          "code": "E0b",
-          "type": "NET",
-          "status": "existing",
-          "wall": "bottom",
-          "pos": 5.95,
-          "heightAff": 0.3,
-          "circuit": "EXISTING",
-          "notes": "Existing data/TV outlet cluster on stepped wall"
-        },
-        {
-          "id": "a-l0",
-          "code": "L0",
-          "type": "CL",
-          "status": "existing",
-          "wall": "ceiling",
-          "x": 4.3,
-          "y": 1.61,
-          "heightAff": 2.93,
-          "circuit": "EXISTING",
-          "notes": "Existing central pendant point (cap/relocate to L1 & L2)"
-        },
         {
           "id": "a-e1a",
           "code": "E1a",
@@ -606,16 +505,15 @@ window.__ROOM_CONFIG__ = {
     },
     {
       "id": "option-b-partition",
-      "name": "Option B: Acoustic Glass Partition + Door",
-      "description": "Fixed acoustic partition at 5.06 m with a solid-core/acoustic door (0.85 m) near the top wall for maximum speech privacy between waiting/desk and counseling.",
-      "deskArrangement": "wall-side-by-side",
-      "counselingSeating": "2-chairs",
-      "radiatorRemoved": true,
+      "name": "Option B: Welcome Intake + Couples/Family",
+      "description": "Fixed acoustic glass partition (5.06 m). Command-view L-reception secures privacy & sightlines; back sanctuary uses balanced triad spacing for couples or co-therapy.",
+      "deskArrangement": "welcome-reception",
+      "counselingSeating": "couples-family",
       "soundproofing": {
         "walls": [
           "left"
         ],
-        "ceilingClouds": true,
+        "ceilingClouds": false,
         "doorAcoustic": true,
         "windowAcoustic": true
       },
@@ -658,33 +556,33 @@ window.__ROOM_CONFIG__ = {
           "id": "b-mchair3",
           "type": "modular-chair",
           "label": "Modular Chair 3",
-          "x": 2.5,
-          "y": 2.58,
+          "x": 2.79,
+          "y": 0.86,
           "w": 0.54,
           "d": 0.54,
           "h": 0.82,
-          "rot": 180,
+          "rot": 90,
           "color": "#6E7F74",
-          "buyingTip": "Unified oak-leg upholstered meeting/task chair (54×54 cm, felt glides, no bulky casters) — works at desks, welcome area, reception, or 4-person island table."
+          "buyingTip": "Scandinavian sculpted bent-oak & upholstered wrap-back chair (~54×54 cm, low 65 cm arms to tuck under 75 cm desks, felt glides)."
         },
         {
           "id": "b-mchair4",
           "type": "modular-chair",
           "label": "Modular Chair 4",
-          "x": 3.25,
-          "y": 2.58,
+          "x": 3.55,
+          "y": 0.86,
           "w": 0.54,
           "d": 0.54,
           "h": 0.82,
-          "rot": 180,
+          "rot": 165,
           "color": "#6E7F74",
-          "buyingTip": "Matches Modular Chair 1–3; all 4 chairs can pull around the 2-desk island as a 4-seat table."
+          "buyingTip": "Scandinavian sculpted bent-oak & upholstered wrap-back chair (~54×54 cm, low 65 cm arms to tuck under 75 cm desks, felt glides)."
         },
         {
           "id": "b-sidetable",
           "type": "coffee-table",
           "label": "Side Table",
-          "x": 4.05,
+          "x": 4.1,
           "y": 2.68,
           "w": 0.45,
           "d": 0.45,
@@ -710,12 +608,12 @@ window.__ROOM_CONFIG__ = {
           "id": "b-desk1",
           "type": "desk",
           "label": "Workspace Desk 1",
-          "x": 1.3,
-          "y": 0.08,
+          "x": 1.66,
+          "y": 0.43,
           "w": 1.4,
           "d": 0.7,
           "h": 0.75,
-          "rot": 0,
+          "rot": 270,
           "color": "#C49A6C",
           "buyingTip": "Order 2 identical 140×70 cm rectangular desks (flat edges, no overhang) so they align flush side-by-side, as a wall peninsula, or back-to-back as a center island."
         },
@@ -723,20 +621,20 @@ window.__ROOM_CONFIG__ = {
           "id": "b-mchair1",
           "type": "modular-chair",
           "label": "Modular Chair 1",
-          "x": 1.73,
-          "y": 0.85,
+          "x": 2.55,
+          "y": 2.56,
           "w": 0.54,
           "d": 0.54,
           "h": 0.82,
-          "rot": 180,
+          "rot": 168,
           "color": "#6E7F74",
-          "buyingTip": "Unified oak-leg upholstered meeting/task chair (54×54 cm, felt glides, no bulky casters) — works at desks, welcome area, reception, or 4-person island table."
+          "buyingTip": "Scandinavian sculpted bent-oak & upholstered wrap-back chair (~54×54 cm, low 65 cm arms to tuck under 75 cm desks, felt glides)."
         },
         {
           "id": "b-desk2",
           "type": "desk",
           "label": "Workspace Desk 2",
-          "x": 2.78,
+          "x": 2.72,
           "y": 0.08,
           "w": 1.4,
           "d": 0.7,
@@ -749,14 +647,14 @@ window.__ROOM_CONFIG__ = {
           "id": "b-mchair2",
           "type": "modular-chair",
           "label": "Modular Chair 2",
-          "x": 3.21,
-          "y": 0.85,
+          "x": 3.35,
+          "y": 2.56,
           "w": 0.54,
           "d": 0.54,
           "h": 0.82,
-          "rot": 180,
+          "rot": 192,
           "color": "#6E7F74",
-          "buyingTip": "Matches Modular Chair 1; soft felt glides protect terrazzo & wood."
+          "buyingTip": "Scandinavian sculpted bent-oak & upholstered wrap-back chair (~54×54 cm, low 65 cm arms to tuck under 75 cm desks, felt glides)."
         },
         {
           "id": "b-rug",
@@ -772,23 +670,10 @@ window.__ROOM_CONFIG__ = {
           "buyingTip": "200 × 220 cm thick low-pile wool/cotton rug + felt pad for acoustic absorption."
         },
         {
-          "id": "b-acoustic",
-          "type": "acoustic-panel",
-          "label": "Acoustic Wood Slat Panel",
-          "x": 6.02,
-          "y": 0.01,
-          "w": 1.95,
-          "d": 0.04,
-          "h": 2.2,
-          "rot": 0,
-          "color": "#A3784E",
-          "buyingTip": "Oak wood slats on 9–12 mm PET felt backing behind sofa; clears partition door swing."
-        },
-        {
           "id": "b-sofa",
           "type": "sofa",
           "label": "Client Sofa (2-Seat)",
-          "x": 6.1,
+          "x": 6.02,
           "y": 0.08,
           "w": 1.75,
           "d": 0.85,
@@ -801,12 +686,12 @@ window.__ROOM_CONFIG__ = {
           "id": "b-therapist",
           "type": "armchair",
           "label": "Therapist Armchair",
-          "x": 5.98,
-          "y": 2.24,
+          "x": 6.02,
+          "y": 2.22,
           "w": 0.76,
           "d": 0.78,
           "h": 0.85,
-          "rot": 180,
+          "rot": 200,
           "color": "#6E7F74",
           "buyingTip": "76 × 78 cm supportive lounge armchair (43–45 cm seat height) sized so 2 chairs fit opposite sofa."
         },
@@ -814,34 +699,34 @@ window.__ROOM_CONFIG__ = {
           "id": "b-therapist2",
           "type": "armchair",
           "label": "Counseling Armchair 2",
-          "x": 6.96,
-          "y": 2.24,
+          "x": 7.04,
+          "y": 2.22,
           "w": 0.76,
           "d": 0.78,
           "h": 0.85,
-          "rot": 180,
+          "rot": 160,
           "color": "#6E7F74",
           "buyingTip": "Matching 2nd counseling armchair for couples, family, or co-therapy sessions."
         },
         {
-          "id": "b-credenza-b",
-          "type": "credenza",
-          "label": "Low Console & Masking",
+          "id": "b-bookshelf",
+          "type": "bookshelf",
+          "label": "Counseling Bookcase & Storage",
           "x": 5.3,
-          "y": 2.79,
-          "w": 0.56,
-          "d": 0.38,
-          "h": 0.75,
-          "rot": 0,
+          "y": 2.82,
+          "w": 0.54,
+          "d": 0.36,
+          "h": 1.95,
+          "rot": 180,
           "color": "#C49A6C",
-          "buyingTip": "Compact 56 × 38 cm side cabinet inside bay for tissues & white-noise unit."
+          "buyingTip": "Half-closed slim bookcase (34–36 cm deep fits flush in stepped bay): locked lower cabinet for files/art supplies + curated open shelves above for books, baskets & sound masking."
         },
         {
           "id": "b-ctable",
           "type": "coffee-table",
           "label": "Session Table",
-          "x": 6.55,
-          "y": 1.25,
+          "x": 6.5,
+          "y": 1.24,
           "w": 0.75,
           "d": 0.75,
           "h": 0.44,
@@ -853,8 +738,8 @@ window.__ROOM_CONFIG__ = {
           "id": "b-lamp",
           "type": "floor-lamp",
           "label": "Warm Floor Lamp",
-          "x": 7.95,
-          "y": 0.18,
+          "x": 7.98,
+          "y": 0.16,
           "w": 0.38,
           "d": 0.38,
           "h": 1.62,
@@ -866,8 +751,8 @@ window.__ROOM_CONFIG__ = {
           "id": "b-plant2",
           "type": "plant",
           "label": "Window Plant",
-          "x": 7.95,
-          "y": 2.68,
+          "x": 7.96,
+          "y": 2.66,
           "w": 0.42,
           "d": 0.42,
           "h": 1.35,
@@ -877,50 +762,6 @@ window.__ROOM_CONFIG__ = {
         }
       ],
       "electrical": [
-        {
-          "id": "b-int1",
-          "code": "INT1",
-          "type": "INT",
-          "status": "existing",
-          "wall": "left",
-          "pos": 0.22,
-          "heightAff": 1.35,
-          "circuit": "EXISTING",
-          "notes": "Existing intercom & entry wall stub switches"
-        },
-        {
-          "id": "b-s0",
-          "code": "S0",
-          "type": "SW1",
-          "status": "existing",
-          "wall": "left",
-          "pos": 1.52,
-          "heightAff": 1.15,
-          "circuit": "EXISTING",
-          "notes": "Existing entry switch location (upgraded to S1)"
-        },
-        {
-          "id": "b-e0a",
-          "code": "E0a",
-          "type": "DP",
-          "status": "existing",
-          "wall": "bottom",
-          "pos": 5.55,
-          "heightAff": 0.3,
-          "circuit": "EXISTING",
-          "notes": "Existing power outlets past mid-column"
-        },
-        {
-          "id": "b-e0b",
-          "code": "E0b",
-          "type": "NET",
-          "status": "existing",
-          "wall": "bottom",
-          "pos": 5.95,
-          "heightAff": 0.3,
-          "circuit": "EXISTING",
-          "notes": "Existing data/TV outlet cluster on stepped wall"
-        },
         {
           "id": "b-e1a",
           "code": "E1a",
@@ -1107,16 +948,15 @@ window.__ROOM_CONFIG__ = {
     },
     {
       "id": "option-c-large-counseling",
-      "name": "Option C: Spacious Counseling (Partition at 3.70 m)",
-      "description": "Shifts the folding wall forward to 3.70 m to create a generous 4.91 m back counseling studio (sofa + 2 armchairs + bookcase) with a compact 3.70 m front reception & desk zone.",
-      "deskArrangement": "wall-side-by-side",
-      "counselingSeating": "2-chairs",
-      "radiatorRemoved": true,
+      "name": "Option C: Art Studio + 6-Person Group Circle",
+      "description": "Expanded back counseling zone (partition at 3.70 m). Front art/craft studio island seats 4; back sanctuary forms a cohesive 6-person support circle.",
+      "deskArrangement": "art-craft-island",
+      "counselingSeating": "group-circle-5",
       "soundproofing": {
         "walls": [
           "left"
         ],
-        "ceilingClouds": true,
+        "ceilingClouds": false,
         "doorAcoustic": true,
         "windowAcoustic": true
       },
@@ -1145,12 +985,12 @@ window.__ROOM_CONFIG__ = {
           "id": "c-desk1",
           "type": "desk",
           "label": "Workspace Desk 1",
-          "x": 1.15,
-          "y": 0.08,
+          "x": 1.81,
+          "y": 0.79,
           "w": 1.18,
           "d": 0.65,
           "h": 0.75,
-          "rot": 0,
+          "rot": 180,
           "color": "#C49A6C",
           "buyingTip": "Compact 118 × 65 cm modular desk sized so two desks fit in 3.70 m front zone."
         },
@@ -1158,21 +998,21 @@ window.__ROOM_CONFIG__ = {
           "id": "c-mchair1",
           "type": "modular-chair",
           "label": "Modular Chair 1",
-          "x": 1.48,
-          "y": 0.8,
+          "x": 1.23,
+          "y": 0.84,
           "w": 0.52,
           "d": 0.52,
           "h": 0.82,
-          "rot": 180,
+          "rot": 270,
           "color": "#6E7F74",
-          "buyingTip": "Unified compact oak-leg chair (52×52 cm, felt glides) — works at desks, welcome area, or 4-person island."
+          "buyingTip": "Scandinavian sculpted bent-oak & upholstered wrap-back chair (~54×54 cm, low 65 cm arms to tuck under 75 cm desks, felt glides)."
         },
         {
           "id": "c-desk2",
           "type": "desk",
           "label": "Workspace Desk 2",
-          "x": 2.4,
-          "y": 0.08,
+          "x": 1.81,
+          "y": 1.44,
           "w": 1.18,
           "d": 0.65,
           "h": 0.75,
@@ -1184,14 +1024,14 @@ window.__ROOM_CONFIG__ = {
           "id": "c-mchair2",
           "type": "modular-chair",
           "label": "Modular Chair 2",
-          "x": 2.73,
-          "y": 0.8,
+          "x": 1.23,
+          "y": 1.52,
           "w": 0.52,
           "d": 0.52,
           "h": 0.82,
-          "rot": 180,
+          "rot": 270,
           "color": "#6E7F74",
-          "buyingTip": "Matches Modular Chair 1."
+          "buyingTip": "Scandinavian sculpted bent-oak & upholstered wrap-back chair (~54×54 cm, low 65 cm arms to tuck under 75 cm desks, felt glides)."
         },
         {
           "id": "c-wardrobe",
@@ -1223,40 +1063,40 @@ window.__ROOM_CONFIG__ = {
           "id": "c-mchair3",
           "type": "modular-chair",
           "label": "Modular Chair 3",
-          "x": 2.45,
-          "y": 2.58,
+          "x": 3.05,
+          "y": 0.84,
           "w": 0.52,
           "d": 0.52,
           "h": 0.82,
-          "rot": 180,
+          "rot": 90,
           "color": "#6E7F74",
-          "buyingTip": "Matches Modular Chair 1–2."
+          "buyingTip": "Scandinavian sculpted bent-oak & upholstered wrap-back chair (~54×54 cm, low 65 cm arms to tuck under 75 cm desks, felt glides)."
         },
         {
           "id": "c-mchair4",
           "type": "modular-chair",
           "label": "Modular Chair 4",
-          "x": 3.06,
-          "y": 2.58,
+          "x": 3.05,
+          "y": 1.52,
           "w": 0.52,
           "d": 0.52,
           "h": 0.82,
-          "rot": 180,
+          "rot": 90,
           "color": "#6E7F74",
-          "buyingTip": "Matches Modular Chair 1–3; all 4 pull around center island."
+          "buyingTip": "Scandinavian sculpted bent-oak & upholstered wrap-back chair (~54×54 cm, low 65 cm arms to tuck under 75 cm desks, felt glides)."
         },
         {
           "id": "c-shelf",
           "type": "bookshelf",
-          "label": "Resource Bookcase",
+          "label": "Counseling Bookcase & Storage",
           "x": 3.82,
-          "y": 2.81,
+          "y": 2.82,
           "w": 1,
           "d": 0.36,
-          "h": 2,
-          "rot": 0,
-          "color": "#B68D65",
-          "buyingTip": "100 × 36 cm bookcase tucked cleanly left of mid column (4.86 m)."
+          "h": 1.95,
+          "rot": 180,
+          "color": "#C49A6C",
+          "buyingTip": "Half-closed slim bookcase (34–36 cm deep fits flush in stepped bay): locked lower cabinet for files/art supplies + curated open shelves above for books, baskets & sound masking."
         },
         {
           "id": "c-credenza-b",
@@ -1285,26 +1125,13 @@ window.__ROOM_CONFIG__ = {
           "buyingTip": "215 × 260 cm thick low-pile wool rug + acoustic felt underlay."
         },
         {
-          "id": "c-acoustic",
-          "type": "acoustic-panel",
-          "label": "Acoustic Wood Slat Panel",
-          "x": 5.45,
-          "y": 0.01,
-          "w": 2.4,
-          "d": 0.04,
-          "h": 2.2,
-          "rot": 0,
-          "color": "#A3784E",
-          "buyingTip": "240 cm wide oak wood slat panel on acoustic PET felt behind 3-seat sofa."
-        },
-        {
           "id": "c-sofa",
           "type": "sofa",
           "label": "Client Sofa (3-Seat)",
-          "x": 5.65,
+          "x": 6.05,
           "y": 0.08,
-          "w": 2.05,
-          "d": 0.88,
+          "w": 1.75,
+          "d": 0.85,
           "h": 0.82,
           "rot": 0,
           "color": "#B8A99A",
@@ -1314,12 +1141,12 @@ window.__ROOM_CONFIG__ = {
           "id": "c-arm1",
           "type": "armchair",
           "label": "Therapist Armchair",
-          "x": 5.65,
+          "x": 6.02,
           "y": 2.22,
-          "w": 0.8,
-          "d": 0.82,
+          "w": 0.76,
+          "d": 0.78,
           "h": 0.85,
-          "rot": 180,
+          "rot": 202,
           "color": "#6E7F74",
           "buyingTip": "78–82 cm supportive lounge armchair."
         },
@@ -1327,12 +1154,12 @@ window.__ROOM_CONFIG__ = {
           "id": "c-arm2",
           "type": "armchair",
           "label": "Guest / Family Armchair",
-          "x": 6.75,
+          "x": 7.06,
           "y": 2.22,
-          "w": 0.8,
-          "d": 0.82,
+          "w": 0.76,
+          "d": 0.78,
           "h": 0.85,
-          "rot": 180,
+          "rot": 158,
           "color": "#6E7F74",
           "buyingTip": "Matching 2nd armchair for co-therapist or family member."
         },
@@ -1340,10 +1167,10 @@ window.__ROOM_CONFIG__ = {
           "id": "c-ctable",
           "type": "coffee-table",
           "label": "Session Coffee Table",
-          "x": 6.25,
-          "y": 1.22,
-          "w": 0.85,
-          "d": 0.85,
+          "x": 6.56,
+          "y": 1.26,
+          "w": 0.7,
+          "d": 0.7,
           "h": 0.44,
           "rot": 0,
           "color": "#B68D65",
@@ -1353,8 +1180,8 @@ window.__ROOM_CONFIG__ = {
           "id": "c-lamp",
           "type": "floor-lamp",
           "label": "Warm Floor Lamp",
-          "x": 7.85,
-          "y": 0.18,
+          "x": 7.98,
+          "y": 0.16,
           "w": 0.38,
           "d": 0.38,
           "h": 1.62,
@@ -1366,50 +1193,43 @@ window.__ROOM_CONFIG__ = {
           "id": "c-plant2",
           "type": "plant",
           "label": "Window Plant",
-          "x": 7.85,
-          "y": 2.65,
+          "x": 7.98,
+          "y": 2.66,
           "w": 0.42,
           "d": 0.42,
           "h": 1.35,
           "rot": 0,
           "color": "#4F7754",
           "buyingTip": "Medium-light indoor plant near acoustic window."
+        },
+        {
+          "id": "mc-grp-1796843518467-1",
+          "type": "modular-chair",
+          "label": "Group Circle Chair 1",
+          "x": 5.32,
+          "y": 1.32,
+          "w": 0.54,
+          "d": 0.54,
+          "h": 0.82,
+          "rot": 270,
+          "color": "#6E7F74",
+          "buyingTip": "Scandinavian sculpted bent-oak & upholstered wrap-back chair (~54×54 cm, low 65 cm arms to tuck under 75 cm desks, felt glides)."
+        },
+        {
+          "id": "mc-grp-1796843518467-2",
+          "type": "modular-chair",
+          "label": "Group Circle Chair 2",
+          "x": 7.88,
+          "y": 1.32,
+          "w": 0.54,
+          "d": 0.54,
+          "h": 0.82,
+          "rot": 90,
+          "color": "#6E7F74",
+          "buyingTip": "Scandinavian sculpted bent-oak & upholstered wrap-back chair (~54×54 cm, low 65 cm arms to tuck under 75 cm desks, felt glides)."
         }
       ],
       "electrical": [
-        {
-          "id": "c-int1",
-          "code": "INT1",
-          "type": "INT",
-          "status": "existing",
-          "wall": "left",
-          "pos": 0.22,
-          "heightAff": 1.35,
-          "circuit": "EXISTING",
-          "notes": "Existing intercom & entry wall stub switches"
-        },
-        {
-          "id": "c-e0a",
-          "code": "E0a",
-          "type": "DP",
-          "status": "existing",
-          "wall": "bottom",
-          "pos": 5.55,
-          "heightAff": 0.3,
-          "circuit": "EXISTING",
-          "notes": "Existing power outlets past mid-column"
-        },
-        {
-          "id": "c-e0b",
-          "code": "E0b",
-          "type": "NET",
-          "status": "existing",
-          "wall": "bottom",
-          "pos": 5.95,
-          "heightAff": 0.3,
-          "circuit": "EXISTING",
-          "notes": "Existing data/TV outlet cluster"
-        },
         {
           "id": "c-e1a",
           "code": "E1a",
@@ -1563,9 +1383,8 @@ window.__ROOM_CONFIG__ = {
     },
     {
       "id": "option-d-existing",
-      "name": "Option D: Existing Empty Room (Baseline)",
-      "description": "Empty as-measured room shell with existing terrazzo floor, radiator, structural columns, ceiling beams, and existing electrical points only.",
-      "radiatorRemoved": false,
+      "name": "Option D: Blank Room Shell",
+      "description": "Empty as-measured room shell with terrazzo floor, structural columns, and ceiling beams — clean slate for new proposals.",
       "soundproofing": {
         "walls": [],
         "ceilingClouds": false,
@@ -1578,65 +1397,7 @@ window.__ROOM_CONFIG__ = {
         "open": false
       },
       "furniture": [],
-      "electrical": [
-        {
-          "id": "d-int1",
-          "code": "INT1",
-          "type": "INT",
-          "status": "existing",
-          "wall": "left",
-          "pos": 0.22,
-          "heightAff": 1.35,
-          "circuit": "EXISTING",
-          "notes": "Existing intercom & entry wall stub switches"
-        },
-        {
-          "id": "d-s0",
-          "code": "S0",
-          "type": "SW1",
-          "status": "existing",
-          "wall": "left",
-          "pos": 1.52,
-          "heightAff": 1.15,
-          "circuit": "EXISTING",
-          "notes": "Existing entry single light switch"
-        },
-        {
-          "id": "d-e0a",
-          "code": "E0a",
-          "type": "DP",
-          "status": "existing",
-          "wall": "bottom",
-          "pos": 5.55,
-          "heightAff": 0.3,
-          "circuit": "EXISTING",
-          "notes": "Existing power outlets past mid-column"
-        },
-        {
-          "id": "d-e0b",
-          "code": "E0b",
-          "type": "NET",
-          "status": "existing",
-          "wall": "bottom",
-          "pos": 5.95,
-          "heightAff": 0.3,
-          "circuit": "EXISTING",
-          "notes": "Existing data/TV points on stepped wall"
-        },
-        {
-          "id": "d-l0",
-          "code": "L0",
-          "type": "CL",
-          "status": "existing",
-          "wall": "ceiling",
-          "x": 4.3,
-          "y": 1.61,
-          "heightAff": 2.93,
-          "circuit": "EXISTING",
-          "switchId": "d-s0",
-          "notes": "Existing central pendant drop"
-        }
-      ]
+      "electrical": []
     }
   ]
 };
