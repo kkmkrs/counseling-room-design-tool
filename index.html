@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Counseling Room Renovation Studio — 2D/3D &amp; Contractor Plans</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="file-protocol-banner" class="banner banner-warn hidden">
+    Standalone mode (<code>file://</code>): 2D Plan, Elevations, 3D Preview &amp; Print work offline; <strong>Save</strong> downloads <code>room-config.json</code>. For direct in-place saving, double-click <code>start.bat</code> to open <code>http://127.0.0.1:3456</code>.
+  </div>
+
+  <header class="topbar no-print">
+    <div class="topbar-left">
+      <div class="brand">
+        <span class="brand-badge">CR</span>
+        <div>
+          <h1>Counseling Room Studio</h1>
+          <div class="brand-sub" id="room-subtitle">8.61 m* × 3.22 m × 2.93 m H</div>
+        </div>
+      </div>
+
+      <button id="btn-toggle-sidebar" class="btn btn-sm" type="button" title="Collapse or expand left sidebar">« Hide Panel</button>
+
+      <label class="preset-wrap" title="Switch layout option">
+        <span>Layout:</span>
+        <select id="preset-select"></select>
+      </label>
+
+      <button id="btn-toggle-folding" class="btn btn-accent hidden" type="button" title="Toggle folding wall open or closed">
+        Folding Wall: Closed
+      </button>
+    </div>
+
+    <div class="topbar-center">
+      <div class="segmented" id="view-mode-group" role="group" aria-label="View mode">
+        <button type="button" data-view="split" class="active">Split (2D + 3D)</button>
+        <button type="button" data-view="2d">2D Plan</button>
+        <button type="button" data-view="3d">3D Walk</button>
+        <button type="button" data-view="elevations">Elevations &amp; Schedule</button>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <span id="save-status" class="save-status">Saved</span>
+      <button id="btn-quick-snapshot" class="btn btn-accent" type="button" title="Save or browse version snapshots">+ Snapshot</button>
+      <button id="btn-save" class="btn btn-primary" type="button">Save</button>
+      <button id="btn-export-svg" class="btn" type="button">Export SVG</button>
+      <button id="btn-print" class="btn btn-dark" type="button">Print Contractor PDF</button>
+    </div>
+  </header>
+
+  <div class="app-shell no-print">
+    <aside class="sidebar">
+      <nav class="tab-bar" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="design">Design</button>
+        <button type="button" class="tab-btn" data-tab="electrical">Electrical</button>
+        <button type="button" class="tab-btn" data-tab="inspector">Inspector</button>
+        <button type="button" class="tab-btn" data-tab="room">Room</button>
+        <button type="button" class="tab-btn" data-tab="snapshots">Versions</button>
+      </nav>
+
+      <div class="sidebar-body">
+        <!-- TAB: DESIGN -->
+        <section class="tab-pane active" id="tab-design">
+          <div class="panel-group">
+            <h3>Layout Overview</h3>
+            <p id="preset-description" class="muted-note"></p>
+            <div class="zone-stats" id="zone-stats"></div>
+          </div>
+
+          <div class="panel-group">
+            <h3>Workspace Desk Arrangement (2 Desks)</h3>
+            <div class="elec-palette" id="desk-arrange-palette">
+              <button type="button" class="elec-btn" data-desk-arrange="wall-side-by-side"><span>Side-by-Side</span><small>Against straight wall</small></button>
+              <button type="button" class="elec-btn" data-desk-arrange="reception-l"><span>Reception (L-Desk)</span><small>Facing entrance door</small></button>
+              <button type="button" class="elec-btn" data-desk-arrange="island-center"><span>Island (Side 2)</span><small>Chairs left &amp; right</small></button>
+              <button type="button" class="elec-btn" data-desk-arrange="island-meeting"><span>Island (Side 4)</span><small>2 left + 2 right</small></button>
+              <button type="button" class="elec-btn" data-desk-arrange="island-fb"><span>Island (Front/Back)</span><small>2 door + 2 window side</small></button>
+              <button type="button" class="elec-btn" data-desk-arrange="island-6"><span>Conference (6)</span><small>Chairs on all 4 sides</small></button>
+            </div>
+          </div>
+
+          <div class="panel-group">
+            <h3>Living / Counseling Area Layout</h3>
+            <div class="elec-palette" id="counseling-seating-palette">
+              <button type="button" class="elec-btn" data-counseling-seating="1-chair"><span>1:1 Classic</span><small>Sofa + 1 chair</small></button>
+              <button type="button" class="elec-btn" data-counseling-seating="2-chairs"><span>Sofa + 2 Chairs</span><small>Couples / co-therapy</small></button>
+              <button type="button" class="elec-btn" data-counseling-seating="facing-window"><span>Facing Window</span><small>Sofa faces sunlit window</small></button>
+              <button type="button" class="elec-btn" data-counseling-seating="window-sofa"><span>Window Sofa</span><small>Sofa under window</small></button>
+              <button type="button" class="elec-btn" data-counseling-seating="l-corner"><span>L-Corner Lounge</span><small>3-sided conversation</small></button>
+              <button type="button" class="elec-btn" data-counseling-seating="circle-3-chairs"><span>3-Chair Circle</span><small>Equal seating, no sofa</small></button>
+              <button type="button" class="elec-btn" data-counseling-seating="alcove-sofa" style="grid-column:span 2"><span>Alcove Sofa</span><small>Sofa in stepped bay + 2 chairs</small></button>
+            </div>
+          </div>
+
+          <div class="panel-group">
+            <h3>Zone Divider / Partition</h3>
+            <label class="field">
+              <span>Partition Type</span>
+              <select id="partition-type">
+                <option value="folding">Folding Wall (Bi-Fold Glass)</option>
+                <option value="fixed-glass">Acoustic Glass Partition + Door</option>
+                <option value="none">None (Open Plan)</option>
+              </select>
+            </label>
+            <div id="partition-controls">
+              <label class="field">
+                <span>Position X: <strong id="partition-x-val">5.06 m</strong></span>
+                <input id="partition-x" type="range" min="2.20" max="6.80" step="0.02" value="5.06" />
+              </label>
+              <div class="btn-row">
+                <button id="btn-snap-column" class="btn btn-sm" type="button">Snap to Column (5.06 m)</button>
+                <label class="checkbox-inline">
+                  <input id="partition-frosted" type="checkbox" checked />
+                  Frosted Glass
+                </label>
+              </div>
+              <label class="checkbox-inline" id="partition-open-wrap">
+                <input id="partition-open" type="checkbox" />
+                Open / Folded Back
+              </label>
+            </div>
+          </div>
+
+          <div class="panel-group">
+            <h3>Finishes</h3>
+            <div class="field">
+              <span>Wall Paint</span>
+              <div class="swatch-row" id="wall-swatches">
+                <button type="button" class="swatch" data-color="#E8E2D5" title="Warm Greige" style="background:#E8E2D5"></button>
+                <button type="button" class="swatch" data-color="#D7E0D6" title="Calm Sage" style="background:#D7E0D6"></button>
+                <button type="button" class="swatch" data-color="#F4EFE6" title="Soft Cream" style="background:#F4EFE6"></button>
+                <button type="button" class="swatch" data-color="#DFD2BE" title="Warm Sand" style="background:#DFD2BE"></button>
+              </div>
+            </div>
+            <label class="field">
+              <span>Floor Finish</span>
+              <select id="floor-type">
+                <option value="terrazzo">Existing Terrazzo (Keep &amp; Polish)</option>
+                <option value="oak">Warm Oak Wood Flooring</option>
+                <option value="birch">Light Birch Wood Flooring</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="panel-group">
+            <h3>Renovation Scope &amp; Soundproofing</h3>
+            <div class="toggle-list">
+              <label><input type="checkbox" id="scope-remove-radiator" /> Remove Radiator (cap pipes)</label>
+              <label><input type="checkbox" id="scope-sp-top" /> Soundproof Top Straight Wall (~7.5 cm)</label>
+              <label><input type="checkbox" id="scope-sp-bottom" /> Soundproof Bottom Stepped Wall</label>
+              <label><input type="checkbox" id="scope-sp-left" /> Soundproof Left Door Wall</label>
+              <label><input type="checkbox" id="scope-ceiling-clouds" /> Counseling Ceiling Acoustic Clouds</label>
+              <label><input type="checkbox" id="scope-door-window" /> New Acoustic Door &amp; Double-Glazed Window</label>
+            </div>
+          </div>
+
+          <div class="panel-group">
+            <h3>Add Furniture</h3>
+            <div class="chip-grid" id="furniture-palette">
+              <button type="button" class="chip-btn" data-add-furniture="desk">+ Desk</button>
+              <button type="button" class="chip-btn" data-add-furniture="modular-chair">+ Modular Chair</button>
+              <button type="button" class="chip-btn" data-add-furniture="office-chair">+ Task Chair</button>
+              <button type="button" class="chip-btn" data-add-furniture="sofa">+ Sofa</button>
+              <button type="button" class="chip-btn" data-add-furniture="armchair">+ Armchair</button>
+              <button type="button" class="chip-btn" data-add-furniture="guest-chair">+ Guest Chair</button>
+              <button type="button" class="chip-btn" data-add-furniture="coffee-table">+ Coffee Table</button>
+              <button type="button" class="chip-btn" data-add-furniture="bookshelf">+ Bookshelf</button>
+              <button type="button" class="chip-btn" data-add-furniture="wardrobe">+ Wardrobe</button>
+              <button type="button" class="chip-btn" data-add-furniture="credenza">+ Console</button>
+              <button type="button" class="chip-btn" data-add-furniture="plant">+ Plant</button>
+              <button type="button" class="chip-btn" data-add-furniture="floor-lamp">+ Floor Lamp</button>
+              <button type="button" class="chip-btn" data-add-furniture="rug">+ Area Rug</button>
+              <button type="button" class="chip-btn" data-add-furniture="acoustic-panel">+ Acoustic Slat</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: ELECTRICAL -->
+        <section class="tab-pane" id="tab-electrical">
+          <div class="panel-group">
+            <h3>Layer Visibility</h3>
+            <div class="toggle-list">
+              <label><input type="checkbox" id="layer-electrical" checked /> Electrical Plan &amp; Symbols</label>
+              <label><input type="checkbox" id="layer-dimensions" checked /> Wall Dimensions</label>
+              <label><input type="checkbox" id="layer-zones" checked /> Zone Tint &amp; Area Labels</label>
+              <label><input type="checkbox" id="layer-furniture" checked /> Furniture Overlay</label>
+              <label><input type="checkbox" id="layer-3d-electrical" checked /> 3D Electrical Plates &amp; Tags</label>
+            </div>
+          </div>
+
+          <div class="panel-group">
+            <h3>Place Electrical Point</h3>
+            <p class="muted-note">Select a symbol below, then click any wall (or ceiling for ceiling lights) on the 2D plan to place it.</p>
+            <div class="elec-palette" id="elec-palette">
+              <button type="button" class="elec-btn" data-place-elec="DP"><span>2× Outlet</span><small>30 cm AFF</small></button>
+              <button type="button" class="elec-btn" data-place-elec="SP"><span>1× Outlet</span><small>30 cm AFF</small></button>
+              <button type="button" class="elec-btn" data-place-elec="NET"><span>Data / RJ45</span><small>30 cm AFF</small></button>
+              <button type="button" class="elec-btn" data-place-elec="SW1"><span>1-Way Switch</span><small>115 cm AFF</small></button>
+              <button type="button" class="elec-btn" data-place-elec="SW2"><span>Dimmer / 2-Way</span><small>115 cm AFF</small></button>
+              <button type="button" class="elec-btn" data-place-elec="CL"><span>Ceiling Light</span><small>293 cm AFF</small></button>
+              <button type="button" class="elec-btn" data-place-elec="WL"><span>Wall Sconce</span><small>185 cm AFF</small></button>
+              <button type="button" class="elec-btn" data-place-elec="AC"><span>AC Spur</span><small>235 cm AFF</small></button>
+            </div>
+            <button type="button" id="btn-cancel-place" class="btn btn-sm hidden" style="margin-top:8px;width:100%;">Cancel Placement (Esc)</button>
+          </div>
+
+          <div class="panel-group">
+            <h3>Electrical Summary</h3>
+            <div class="elec-counts" id="elec-counts"></div>
+            <p class="muted-note" style="margin-top:8px;">
+              <span class="dot dot-new"></span> Red = <strong>New contractor work</strong><br />
+              <span class="dot dot-existing"></span> Slate = <strong>Existing on site</strong>
+            </p>
+          </div>
+        </section>
+
+        <!-- TAB: INSPECTOR -->
+        <section class="tab-pane" id="tab-inspector">
+          <div id="inspector-empty" class="empty-state">
+            Click any <strong>furniture item</strong> or <strong>electrical symbol</strong> in the 2D plan (or schedule) to inspect and edit its exact coordinates, height AFF, circuit, and contractor notes.
+          </div>
+          <div id="inspector-content" class="hidden"></div>
+        </section>
+
+        <!-- TAB: ROOM -->
+        <section class="tab-pane" id="tab-room">
+          <div class="alert-box">
+            <strong>Site Verification Needed:</strong>
+            <span id="room-verify-note"></span>
+          </div>
+
+          <div class="panel-group">
+            <h3>Room Shell Dimensions (m)</h3>
+            <div class="form-grid">
+              <label class="field">
+                <span>Stepped Wall Length</span>
+                <input id="room-length" type="number" step="0.01" min="5" max="15" />
+              </label>
+              <label class="field">
+                <span>Top Wall Sketched</span>
+                <input id="room-straight-sketch" type="number" step="0.01" min="5" max="15" />
+              </label>
+              <label class="field">
+                <span>Room Width (Door Wall)</span>
+                <input id="room-width" type="number" step="0.01" min="2" max="8" />
+              </label>
+              <label class="field">
+                <span>Ceiling Height</span>
+                <input id="room-height" type="number" step="0.01" min="2.2" max="4.5" />
+              </label>
+              <label class="field">
+                <span>Door Width</span>
+                <input id="room-door-w" type="number" step="0.01" min="0.6" max="1.5" />
+              </label>
+              <label class="field">
+                <span>Door Height</span>
+                <input id="room-door-h" type="number" step="0.01" min="1.8" max="2.6" />
+              </label>
+              <label class="field">
+                <span>Window Sill Height</span>
+                <input id="room-win-sill" type="number" step="0.01" min="0.4" max="1.6" />
+              </label>
+              <label class="field">
+                <span>Window Width (Est.)</span>
+                <input id="room-win-w" type="number" step="0.05" min="0.8" max="3.0" />
+              </label>
+            </div>
+            <button id="btn-apply-room" class="btn btn-primary" type="button" style="width:100%;margin-top:8px;">Apply Room Dimensions</button>
+          </div>
+        </section>
+
+        <!-- TAB: VERSION SNAPSHOTS -->
+        <section class="tab-pane" id="tab-snapshots">
+          <div class="panel-group">
+            <h3>Save Layout Snapshot</h3>
+            <p class="muted-note">Save a named version of the current layout (furniture, partition, electrical, finishes &amp; scope) with your name so collaborators can compare without overwriting each other.</p>
+            <div class="field-stack">
+              <label class="field">
+                <span>Saved By (Name)</span>
+                <input id="snap-author" type="text" placeholder="e.g. Kyle, Sarah, Contractor" maxlength="40" />
+              </label>
+              <label class="field">
+                <span>Version Label</span>
+                <input id="snap-name" type="text" placeholder="e.g. Reception + Window Sofa v2" maxlength="80" />
+              </label>
+              <label class="field">
+                <span>Notes (Optional)</span>
+                <textarea id="snap-notes" rows="2" placeholder="What changed or why you like this option..." maxlength="300"></textarea>
+              </label>
+            </div>
+            <button id="btn-save-snapshot" class="btn btn-primary" type="button" style="width:100%;margin-top:8px;">Save Snapshot</button>
+          </div>
+
+          <div class="panel-group">
+            <h3>Saved Versions <span id="snap-count" class="muted-note"></span></h3>
+            <label class="field">
+              <span>Filter by Person</span>
+              <select id="snap-author-filter">
+                <option value="all">All People</option>
+              </select>
+            </label>
+            <div class="btn-row" style="margin-top:8px;">
+              <button id="btn-export-snapshots" class="btn btn-sm" type="button">Export JSON</button>
+              <button id="btn-import-snapshots" class="btn btn-sm" type="button">Import / Merge JSON</button>
+              <input type="file" id="snap-import-file" accept=".json" class="hidden" />
+            </div>
+            <div id="snapshot-list" class="snapshot-list"></div>
+          </div>
+        </section>
+      </div>
+    </aside>
+
+    <main class="workspace view-split" id="workspace">
+      <!-- 2D FLOOR PLAN PANE -->
+      <section class="pane pane-2d" id="pane-2d">
+        <div class="pane-header">
+          <div>
+            <strong>2D Architectural &amp; Electrical Plan</strong>
+            <span class="pane-hint" id="plan-hint">Drag furniture or electrical points • Click to inspect</span>
+          </div>
+          <div class="legend-inline">
+            <button id="btn-toggle-orientation" class="btn btn-sm" type="button" title="Toggle 2D plan between Portrait and Landscape">Orientation: Portrait</button>
+            <span><i class="dot dot-new"></i> New</span>
+            <span><i class="dot dot-existing"></i> Existing</span>
+          </div>
+        </div>
+        <div class="svg-stage" id="plan-stage">
+          <svg id="plan-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+      </section>
+
+      <!-- 3D WALKTHROUGH PANE -->
+      <section class="pane pane-3d" id="pane-3d">
+        <div class="pane-header">
+          <strong>3D Room Preview</strong>
+          <div class="viewer-controls">
+            <div class="cam-presets" id="lens-presets" title="Camera lens perspective">
+              <button type="button" data-fov="38" title="50mm natural human-eye perspective">Natural</button>
+              <button type="button" data-fov="50" class="active" title="35mm balanced architectural lens">Standard</button>
+              <button type="button" data-fov="72" title="24mm wide-angle lens">Wide</button>
+            </div>
+            <div class="cam-presets" id="cam-presets">
+              <button type="button" data-cam="overview">Overview</button>
+              <button type="button" data-cam="door">From Door</button>
+              <button type="button" data-cam="counseling">Counseling</button>
+              <button type="button" data-cam="workspace">Workspace</button>
+              <button type="button" data-cam="top">Top</button>
+            </div>
+          </div>
+        </div>
+        <div class="canvas-stage" id="viewer-3d-container">
+          <div id="viewer-3d-fallback" class="viewer-fallback hidden">
+            3D WebGL preview could not load (Three.js CDN unavailable offline). 2D Contractor Plan, Wall Elevations, and Schedule remain 100% functional.
+          </div>
+        </div>
+      </section>
+
+      <!-- ELEVATIONS & SCHEDULE PANE -->
+      <section class="pane pane-elevations" id="pane-elevations">
+        <div class="elevations-scroll">
+          <div class="card">
+            <div class="card-head">
+              <h3>Unfolded Interior Wall Elevations (Heights Above Finished Floor)</h3>
+              <span class="muted-note">All heights measured from finished floor (0.00 m) to ceiling (2.93 m)</span>
+            </div>
+            <div id="elevations-stage" class="elevations-stage">
+              <svg id="elevations-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>Contractor Electrical &amp; Lighting Schedule</h3>
+              <span class="muted-note">Click any row to highlight &amp; edit in Inspector</span>
+            </div>
+            <div class="table-wrap">
+              <table class="schedule-table" id="schedule-table">
+                <thead>
+                  <tr>
+                    <th>Code</th>
+                    <th>Type</th>
+                    <th>Status</th>
+                    <th>Wall / Location</th>
+                    <th>Pos Along Wall</th>
+                    <th>Height AFF</th>
+                    <th>Circuit</th>
+                    <th>Contractor Notes</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>Contractor Renovation &amp; Soundproofing Scope</h3>
+              <span class="muted-note">Summary of demolition, replacement, soundproofing &amp; finish works</span>
+            </div>
+            <div id="scope-list" class="scope-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>Furniture Ordering &amp; Sizing Guide</h3>
+              <span class="muted-note">Recommended dimensions &amp; clearances for this 3.22 m wide room (click row to inspect)</span>
+            </div>
+            <div class="table-wrap">
+              <table class="schedule-table" id="furniture-table">
+                <thead>
+                  <tr>
+                    <th>Zone</th>
+                    <th>Item</th>
+                    <th>Size (W × D × H cm)</th>
+                    <th>Ordering &amp; Clearance Guidance</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- PRINT-ONLY 2-PAGE CONTRACTOR PACK -->
+  <div id="print-pack" class="print-only"></div>
+
+  <script src="./room-config-fallback.js"></script>
+  <script src="./snapshots-fallback.js"></script>
+  <script src="./viewer3d.js"></script>
+  <script src="./app.js"></script>
+  <script type="module">
+    try {
+      const THREE = await import('three');
+      const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
+      window.__THREE_LIBS__ = { THREE, OrbitControls };
+      if (window.__mountViewer3D) window.__mountViewer3D(THREE, OrbitControls);
+    } catch (err) {
+      console.warn('3D viewer failed to load Three.js CDN:', err);
+      const fb = document.getElementById('viewer-3d-fallback');
+      if (fb) fb.classList.remove('hidden');
+    }
+  </script>
+</body>
+</html>
