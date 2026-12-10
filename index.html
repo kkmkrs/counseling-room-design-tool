@@ -19,207 +19,343 @@
 
   <header class="topbar no-print">
     <div class="topbar-left">
+      <button id="btn-toggle-sidebar" class="btn-icon active" type="button" aria-label="Toggle sidebar" aria-expanded="true" title="Hide sidebar">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="1.75" y="2.25" width="12.5" height="11.5" rx="2" />
+          <line x1="5.75" y1="2.25" x2="5.75" y2="13.75" />
+        </svg>
+      </button>
+
       <div class="brand">
         <span class="brand-badge">CR</span>
-        <div>
-          <h1>Counseling Room Studio</h1>
+        <div class="brand-text">
+          <h1>Counseling Room</h1>
           <div class="brand-sub" id="room-subtitle">8.61 m* × 3.22 m × 2.93 m H</div>
         </div>
       </div>
 
-      <button id="btn-toggle-sidebar" class="btn btn-sm" type="button" title="Collapse or expand left sidebar">« Hide Panel</button>
+      <span class="topbar-divider" aria-hidden="true"></span>
 
       <div class="stage-switcher" id="stage-switcher" role="group" aria-label="Workflow stage">
-        <button type="button" data-stage="design" class="active" title="Stage 1: Explore & collect layout proposals"><span class="stage-num">1</span> Design</button>
-        <button type="button" data-stage="engineer" title="Stage 2: Plan electrical, acoustics & contractor schedule"><span class="stage-num">2</span> Engineer</button>
+        <button type="button" data-stage="design" class="active" title="Stage 1: Explore &amp; collect layout proposals"><span class="stage-num">1</span> Design</button>
+        <button type="button" data-stage="engineer" title="Stage 2: Plan electrical, acoustics &amp; contractor schedule"><span class="stage-num">2</span> Engineer</button>
       </div>
-
-      <label class="preset-wrap" title="Switch layout template">
-        <span>Template:</span>
-        <select id="preset-select"></select>
-      </label>
-
-      <div class="segmented" id="quick-partition-group" role="group" aria-label="Partition type (keeps layout)">
-        <button type="button" data-part-type="folding" title="Bi-fold glass (max 2.50 m + ceiling bulkhead)">Folding</button>
-        <button type="button" data-part-type="fixed-glass" title="Floor-to-ceiling acoustic glass partition + door">Glass</button>
-        <button type="button" data-part-type="glass-brick" title="Floor-to-ceiling 19×19 cm acoustic glass bricks + door">Bricks</button>
-        <button type="button" data-part-type="none" title="No divider (open plan)">Open</button>
-      </div>
-
-      <button id="btn-toggle-folding" class="btn btn-accent hidden" type="button" title="Toggle folding wall open or closed">
-        Folding Wall: Closed
-      </button>
     </div>
 
     <div class="topbar-center">
       <div class="segmented" id="view-mode-group" role="group" aria-label="View mode">
-        <button type="button" data-view="split" class="active">Split (2D + 3D)</button>
-        <button type="button" data-view="2d">2D Plan</button>
-        <button type="button" data-view="3d">3D Walk</button>
-        <button type="button" data-view="elevations" class="engineer-only">Elevations &amp; Schedule</button>
+        <button type="button" data-view="split" class="active" title="Split 2D floor plan and 3D preview">Split</button>
+        <button type="button" data-view="2d" title="Full 2D floor plan view">2D</button>
+        <button type="button" data-view="3d" title="Full 3D walkthrough preview">3D</button>
+        <button type="button" data-view="elevations" class="engineer-only" title="Unfolded wall elevations and contractor schedule">Elevations</button>
       </div>
     </div>
 
     <div class="topbar-right">
-      <button id="btn-undo" class="btn btn-sm" type="button" title="Undo (Ctrl+Z)" disabled>↶</button>
-      <button id="btn-redo" class="btn btn-sm" type="button" title="Redo (Ctrl+Y)" disabled>↷</button>
-      <button id="btn-toggle-theme" class="btn btn-sm" type="button" title="Switch between Dark and Light mode">☀ Light</button>
+      <div class="icon-group" role="group" aria-label="History">
+        <button id="btn-undo" class="btn-icon" type="button" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3.5 6.5H10a3.5 3.5 0 1 1 0 7H7" />
+            <path d="M6 4 3.5 6.5 6 9" />
+          </svg>
+        </button>
+        <button id="btn-redo" class="btn-icon" type="button" title="Redo (Ctrl+Y)" aria-label="Redo" disabled>
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12.5 6.5H6a3.5 3.5 0 1 0 0 7h3" />
+            <path d="M10 4 12.5 6.5 10 9" />
+          </svg>
+        </button>
+      </div>
+
+      <button id="btn-toggle-theme" class="btn-icon" type="button" aria-label="Switch to Light mode" title="Switch to Light mode">
+        <svg class="icon-sun" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="8" cy="8" r="3" />
+          <line x1="8" y1="1.5" x2="8" y2="3" />
+          <line x1="8" y1="13" x2="8" y2="14.5" />
+          <line x1="1.5" y1="8" x2="3" y2="8" />
+          <line x1="13" y1="8" x2="14.5" y2="8" />
+          <line x1="3.4" y1="3.4" x2="4.45" y2="4.45" />
+          <line x1="11.55" y1="11.55" x2="12.6" y2="12.6" />
+          <line x1="12.6" y1="3.4" x2="11.55" y2="4.45" />
+          <line x1="4.45" y1="11.55" x2="3.4" y2="12.6" />
+        </svg>
+        <svg class="icon-moon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M13.2 9.8A5.5 5.5 0 0 1 6.2 2.8a5.5 5.5 0 1 0 7 7Z" />
+        </svg>
+      </button>
+
+      <span class="topbar-divider" aria-hidden="true"></span>
+
       <span id="save-status" class="save-status">Saved</span>
-      <button id="btn-quick-snapshot" class="btn btn-accent" type="button" title="Save or browse proposals and version snapshots">+ Save Proposal</button>
-      <button id="btn-save" class="btn btn-primary" type="button" title="Save changes (Ctrl+S)">Save</button>
-      <button id="btn-export-config" class="btn btn-sm hidden" type="button" title="Download room-config.json to share or commit">Export Config</button>
-      <button id="btn-reset-draft" class="btn btn-sm hidden" type="button" title="Discard local browser draft and restore published layout">Reset Draft</button>
-      <button id="btn-export-svg" class="btn engineer-only" type="button">Export SVG</button>
-      <button id="btn-print" class="btn btn-dark engineer-only" type="button">Print Contractor PDF</button>
+
+      <button id="btn-share-link" class="btn btn-sm" type="button" title="Copy a shareable link to the current layout">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6.8 9.2a3.2 3.2 0 0 0 4.5 0l2-2a3.2 3.2 0 0 0-4.5-4.5l-1.1 1.1" />
+          <path d="M9.2 6.8a3.2 3.2 0 0 0-4.5 0l-2 2a3.2 3.2 0 0 0 4.5 4.5l1.1-1.1" />
+        </svg>
+        <span class="btn-label">Share</span>
+      </button>
+
+      <button id="btn-save" class="btn btn-sm btn-primary" type="button" title="Save changes (Ctrl+S)">Save</button>
+
+      <div class="menu-wrap">
+        <button id="btn-more-menu" class="btn-icon" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="More actions" title="Proposals, Export &amp; Print">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <circle cx="3.2" cy="8" r="1.25" />
+            <circle cx="8" cy="8" r="1.25" />
+            <circle cx="12.8" cy="8" r="1.25" />
+          </svg>
+        </button>
+        <div id="more-menu-dropdown" class="popover-menu hidden" role="menu">
+          <button id="btn-quick-snapshot" class="menu-item" type="button" role="menuitem" title="Save or browse proposals and version snapshots">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3.5 2.5h9a1 1 0 0 1 1 1v10.5L8 10.75 2.5 14V3.5a1 1 0 0 1 1-1Z" />
+            </svg>
+            <span class="menu-label">Save Proposal</span>
+          </button>
+          <button id="btn-export-config" class="menu-item hidden" type="button" role="menuitem" title="Download room-config.json to share or commit">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8 2.5v7.5" />
+              <path d="M5 7.5 8 10.5 11 7.5" />
+              <path d="M2.5 12.5v1a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-1" />
+            </svg>
+            <span class="menu-label">Export room-config.json</span>
+          </button>
+          <button id="btn-reset-draft" class="menu-item menu-item-danger hidden" type="button" role="menuitem" title="Discard local browser draft and restore published layout">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 5.5A5.5 5.5 0 1 1 2.7 9.5" />
+              <path d="M3 2.5v3h3" />
+            </svg>
+            <span class="menu-label">Reset Local Draft</span>
+          </button>
+          <div class="menu-divider engineer-only"></div>
+          <button id="btn-export-svg" class="menu-item engineer-only" type="button" role="menuitem">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 2.5h5.5L13 6v7.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1Z" />
+              <path d="M9.5 2.5V6H13" />
+            </svg>
+            <span class="menu-label">Export 2D SVG</span>
+          </button>
+          <button id="btn-print" class="menu-item engineer-only" type="button" role="menuitem">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 5.5V2.5h8v3" />
+              <rect x="2" y="5.5" width="12" height="5.5" rx="1" />
+              <path d="M4.5 9.5h7v4h-7Z" fill="var(--surface)" />
+            </svg>
+            <span class="menu-label">Print Contractor PDF</span>
+          </button>
+        </div>
+      </div>
     </div>
   </header>
 
   <div class="app-shell no-print">
     <aside class="sidebar">
+      <div class="sidebar-header">
+        <label class="template-field" title="Switch layout template">
+          <span>Active Template</span>
+          <select id="preset-select"></select>
+        </label>
+      </div>
+
       <nav class="tab-bar" role="tablist">
         <button type="button" class="tab-btn design-only active" data-tab="design">Layout</button>
         <button type="button" class="tab-btn engineer-only" data-tab="electrical">Electrical</button>
         <button type="button" class="tab-btn engineer-only" data-tab="scope">Scope</button>
-        <button type="button" class="tab-btn" data-tab="snapshots"><span class="design-only-inline">Proposals</span><span class="engineer-only-inline">Versions</span></button>
-        <button type="button" class="tab-btn" data-tab="inspector"><span class="design-only-inline">Selected</span><span class="engineer-only-inline">Inspector</span></button>
+        <button type="button" class="tab-btn" data-tab="snapshots">
+          <span class="design-only-inline">Proposals</span>
+          <span class="engineer-only-inline">Versions</span>
+          <span id="snap-tab-badge" class="tab-badge hidden"></span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="inspector">
+          <span class="design-only-inline">Selected</span>
+          <span class="engineer-only-inline">Inspector</span>
+          <span id="inspector-tab-dot" class="tab-dot hidden" aria-hidden="true"></span>
+        </button>
         <button type="button" class="tab-btn engineer-only" data-tab="room">Room</button>
       </nav>
 
       <div class="sidebar-body">
         <!-- TAB: DESIGN -->
         <section class="tab-pane active" id="tab-design">
-          <div class="panel-group">
-            <h3>Layout Overview</h3>
+          <div class="overview-card">
             <p id="preset-description" class="muted-note"></p>
             <div class="zone-stats" id="zone-stats"></div>
           </div>
 
-          <div class="panel-group">
-            <h3>Workspace Layouts (Modular Kit)</h3>
-            <div class="elec-palette" id="desk-arrange-palette">
-              <button type="button" class="elec-btn" data-desk-arrange="coaching-wall"><span>Job Prep &amp; Coaching</span><small>Side-by-side desks + welcome</small></button>
-              <button type="button" class="elec-btn" data-desk-arrange="welcome-reception"><span>Welcome &amp; Intake</span><small>Welcome lounge + L-reception</small></button>
-              <button type="button" class="elec-btn" data-desk-arrange="art-craft-island"><span>Art &amp; Crafts Studio</span><small>1.4×1.4m island, 4 wide seats</small></button>
-              <button type="button" class="elec-btn" data-desk-arrange="workshop-6"><span>Group Workshop (6)</span><small>Long table, full chair pull-back</small></button>
+          <details class="accordion" open>
+            <summary>
+              <span class="acc-title">Workspace Layout</span>
+              <span class="acc-right">
+                <span class="acc-badge" id="badge-desk-mode"></span>
+                <svg class="acc-chevron" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m4 6 4 4 4-4" />
+                </svg>
+              </span>
+            </summary>
+            <div class="accordion-body">
+              <div class="elec-palette" id="desk-arrange-palette">
+                <button type="button" class="elec-btn" data-desk-arrange="coaching-wall"><span>Job Prep &amp; Coaching</span><small>Side-by-side desks + welcome</small></button>
+                <button type="button" class="elec-btn" data-desk-arrange="welcome-reception"><span>Welcome &amp; Intake</span><small>Welcome lounge + L-reception</small></button>
+                <button type="button" class="elec-btn" data-desk-arrange="art-craft-island"><span>Art &amp; Crafts Studio</span><small>1.4×1.4m island, 4 wide seats</small></button>
+                <button type="button" class="elec-btn" data-desk-arrange="workshop-6"><span>Group Workshop (6)</span><small>Long table, full chair pull-back</small></button>
+              </div>
+              <label class="checkbox-inline" style="margin-top:8px;">
+                <input id="toggle-desk-laptops" type="checkbox" checked />
+                Show Laptops on Desks
+              </label>
+              <div id="desk-insight" class="insight-note"></div>
             </div>
-            <label class="checkbox-inline" style="margin-top:8px;">
-              <input id="toggle-desk-laptops" type="checkbox" checked />
-              Show Laptops on Desks
-            </label>
-            <div id="desk-insight" class="insight-note"></div>
-          </div>
+          </details>
 
-          <div class="panel-group">
-            <h3>Counseling Sanctuary Layouts</h3>
-            <div class="elec-palette" id="counseling-seating-palette">
-              <button type="button" class="elec-btn" data-counseling-seating="one-to-one-angled"><span>1:1 Sanctuary (120°)</span><small>Angled comfort, no glare</small></button>
-              <button type="button" class="elec-btn" data-counseling-seating="window-lounge"><span>Window-Facing Trio</span><small>Sofa by partition + 2 window chairs</small></button>
-              <button type="button" class="elec-btn" data-counseling-seating="couples-family"><span>Couples / Co-Therapy</span><small>Sofa + 2 angled armchairs</small></button>
-              <button type="button" class="elec-btn" data-counseling-seating="equal-triad"><span>Equal 3-Chair Triad</span><small>No sofa, equal hierarchy</small></button>
-              <button type="button" class="elec-btn" data-counseling-seating="group-circle-5"><span>Group Circle (6)</span><small>Circular peer/support group</small></button>
-              <button type="button" class="elec-btn" data-counseling-seating="alcove-refuge"><span>Alcove Refuge</span><small>Sheltered sofa + window gaze</small></button>
-              <button type="button" class="elec-btn" data-counseling-seating="creative-play-lounge" style="grid-column: 1 / -1;"><span>Open Rug / Expressive</span><small>Perimeter seats, open center</small></button>
+          <details class="accordion" open>
+            <summary>
+              <span class="acc-title">Counseling Sanctuary</span>
+              <span class="acc-right">
+                <span class="acc-badge" id="badge-counseling-mode"></span>
+                <svg class="acc-chevron" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m4 6 4 4 4-4" />
+                </svg>
+              </span>
+            </summary>
+            <div class="accordion-body">
+              <div class="elec-palette" id="counseling-seating-palette">
+                <button type="button" class="elec-btn" data-counseling-seating="one-to-one-angled"><span>1:1 Sanctuary (120°)</span><small>Angled comfort, no glare</small></button>
+                <button type="button" class="elec-btn" data-counseling-seating="window-lounge"><span>Window-Facing Trio</span><small>Sofa by partition + 2 window chairs</small></button>
+                <button type="button" class="elec-btn" data-counseling-seating="couples-family"><span>Couples / Co-Therapy</span><small>Sofa + 2 angled armchairs</small></button>
+                <button type="button" class="elec-btn" data-counseling-seating="equal-triad"><span>Equal 3-Chair Triad</span><small>No sofa, equal hierarchy</small></button>
+                <button type="button" class="elec-btn" data-counseling-seating="group-circle-5"><span>Group Circle (6)</span><small>Circular peer/support group</small></button>
+                <button type="button" class="elec-btn" data-counseling-seating="alcove-refuge"><span>Alcove Refuge</span><small>Sheltered sofa + window gaze</small></button>
+                <button type="button" class="elec-btn" data-counseling-seating="creative-play-lounge" style="grid-column: 1 / -1;"><span>Open Rug / Expressive</span><small>Perimeter seats, open center</small></button>
+              </div>
+              <div id="counseling-insight" class="insight-note"></div>
             </div>
-            <div id="counseling-insight" class="insight-note"></div>
-          </div>
+          </details>
 
-          <div class="panel-group">
-            <h3>Zone Divider / Partition</h3>
-            <label class="field">
-              <span>Partition Type</span>
-              <select id="partition-type">
-                <option value="folding">Folding Wall (2.50 m Glass + Bulkhead)</option>
-                <option value="fixed-glass">Acoustic Glass Partition + Door</option>
-                <option value="glass-brick">Glass Brick Wall (19×19 cm) + Door</option>
-                <option value="none">None (Open Plan)</option>
-              </select>
-            </label>
-            <div id="partition-controls">
+          <details class="accordion">
+            <summary>
+              <span class="acc-title">Zone Divider</span>
+              <span class="acc-right">
+                <span class="acc-badge" id="badge-partition-type"></span>
+                <svg class="acc-chevron" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m4 6 4 4 4-4" />
+                </svg>
+              </span>
+            </summary>
+            <div class="accordion-body">
+              <div class="segmented segmented-full" id="quick-partition-group" role="group" aria-label="Partition type">
+                <button type="button" data-part-type="folding" title="Bi-fold glass (max 2.50 m + ceiling bulkhead)">Folding</button>
+                <button type="button" data-part-type="fixed-glass" title="Floor-to-ceiling acoustic glass partition + door">Glass</button>
+                <button type="button" data-part-type="glass-brick" title="Floor-to-ceiling 19×19 cm acoustic glass bricks + door">Bricks</button>
+                <button type="button" data-part-type="none" title="No divider (open plan)">Open</button>
+              </div>
+              <div id="partition-controls">
+                <label class="field" style="margin-top:10px;">
+                  <span>Position X: <strong id="partition-x-val">5.06 m</strong></span>
+                  <input id="partition-x" type="range" min="2.20" max="6.80" step="0.02" value="5.06" />
+                </label>
+                <div class="btn-row">
+                  <button id="btn-snap-column" class="btn btn-sm" type="button">Snap to Column (5.06 m)</button>
+                  <label class="checkbox-inline" id="partition-frosted-wrap">
+                    <input id="partition-frosted" type="checkbox" checked />
+                    Frosted Glass
+                  </label>
+                </div>
+                <label class="checkbox-inline" id="partition-open-wrap">
+                  <input id="partition-open" type="checkbox" />
+                  Open / Folded Back
+                </label>
+                <label class="checkbox-inline" id="partition-door-frosted-wrap">
+                  <input id="partition-door-frosted" type="checkbox" />
+                  Frosted Glass Door
+                </label>
+              </div>
+            </div>
+          </details>
+
+          <details class="accordion">
+            <summary>
+              <span class="acc-title">Finishes &amp; Lighting</span>
+              <span class="acc-right">
+                <span class="acc-badge" id="badge-finishes"></span>
+                <svg class="acc-chevron" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m4 6 4 4 4-4" />
+                </svg>
+              </span>
+            </summary>
+            <div class="accordion-body">
+              <div class="field">
+                <span>Wall Paint</span>
+                <div class="swatch-row" id="wall-swatches">
+                  <button type="button" class="swatch" data-color="#E8E2D5" title="Warm Greige" style="background:#E8E2D5"></button>
+                  <button type="button" class="swatch" data-color="#D7E0D6" title="Calm Sage" style="background:#D7E0D6"></button>
+                  <button type="button" class="swatch" data-color="#F4EFE6" title="Soft Cream" style="background:#F4EFE6"></button>
+                  <button type="button" class="swatch" data-color="#DFD2BE" title="Warm Sand" style="background:#DFD2BE"></button>
+                  <label class="color-picker-wrap" title="Pick any custom wall paint color">
+                    <input id="wall-color-picker" type="color" value="#E8E2D5" />
+                    <span id="wall-color-hex">#E8E2D5</span>
+                  </label>
+                </div>
+              </div>
               <label class="field">
-                <span>Position X: <strong id="partition-x-val">5.06 m</strong></span>
-                <input id="partition-x" type="range" min="2.20" max="6.80" step="0.02" value="5.06" />
-              </label>
-              <div class="btn-row">
-                <button id="btn-snap-column" class="btn btn-sm" type="button">Snap to Column (5.06 m)</button>
-                <label class="checkbox-inline" id="partition-frosted-wrap">
-                  <input id="partition-frosted" type="checkbox" checked />
-                  Frosted Glass
-                </label>
-              </div>
-              <label class="checkbox-inline" id="partition-open-wrap">
-                <input id="partition-open" type="checkbox" />
-                Open / Folded Back
-              </label>
-              <label class="checkbox-inline" id="partition-door-frosted-wrap">
-                <input id="partition-door-frosted" type="checkbox" />
-                Frosted Glass Door
-              </label>
-            </div>
-          </div>
-
-          <div class="panel-group">
-            <h3>Finishes &amp; Lighting</h3>
-            <div class="field">
-              <span>Wall Paint</span>
-              <div class="swatch-row" id="wall-swatches">
-                <button type="button" class="swatch" data-color="#E8E2D5" title="Warm Greige" style="background:#E8E2D5"></button>
-                <button type="button" class="swatch" data-color="#D7E0D6" title="Calm Sage" style="background:#D7E0D6"></button>
-                <button type="button" class="swatch" data-color="#F4EFE6" title="Soft Cream" style="background:#F4EFE6"></button>
-                <button type="button" class="swatch" data-color="#DFD2BE" title="Warm Sand" style="background:#DFD2BE"></button>
-                <label class="color-picker-wrap" title="Pick any custom wall paint color">
-                  <input id="wall-color-picker" type="color" value="#E8E2D5" />
-                  <span id="wall-color-hex">#E8E2D5</span>
-                </label>
-              </div>
-            </div>
-            <label class="field">
-              <span>Floor Finish</span>
-              <select id="floor-type">
-                <option value="terrazzo">Existing Terrazzo (Keep &amp; Polish)</option>
-                <option value="oak">Warm Oak Wood Flooring</option>
-                <option value="birch">Light Birch Wood Flooring</option>
-              </select>
-            </label>
-            <label class="checkbox-inline" style="margin-top:8px;">
-              <input id="toggle-ceiling-pendants" type="checkbox" checked />
-              Hanging Pendant Lights (2 Zones)
-            </label>
-            <div id="pendant-controls">
-              <label class="field" style="margin-top:6px;">
-                <span>Pendant Style</span>
-                <select id="pendant-style">
-                  <option value="linen-dome">Wide Linen Dome</option>
-                  <option value="paper-lantern">Rice-Paper Lantern (Akari)</option>
-                  <option value="opal-globe">Opal Glass Globe + Brass</option>
-                  <option value="linear-bar">Slim Linear Light Bar (1.15 m)</option>
+                <span>Floor Finish</span>
+                <select id="floor-type">
+                  <option value="terrazzo">Existing Terrazzo (Keep &amp; Polish)</option>
+                  <option value="oak">Warm Oak Wood Flooring</option>
+                  <option value="birch">Light Birch Wood Flooring</option>
                 </select>
               </label>
-              <label class="field" id="pendant-height-wrap" style="margin-top:6px;">
-                <span>Pendant Bottom Height: <strong id="pendant-height-val">2.10 m</strong></span>
-                <input id="pendant-height" type="range" min="1.70" max="2.55" step="0.05" value="2.10" />
+              <label class="checkbox-inline" style="margin-top:8px;">
+                <input id="toggle-ceiling-pendants" type="checkbox" checked />
+                Hanging Pendant Lights (2 Zones)
               </label>
+              <div id="pendant-controls">
+                <label class="field" style="margin-top:6px;">
+                  <span>Pendant Style</span>
+                  <select id="pendant-style">
+                    <option value="linen-dome">Wide Linen Dome</option>
+                    <option value="paper-lantern">Rice-Paper Lantern (Akari)</option>
+                    <option value="opal-globe">Opal Glass Globe + Brass</option>
+                    <option value="linear-bar">Slim Linear Light Bar (1.15 m)</option>
+                  </select>
+                </label>
+                <label class="field" id="pendant-height-wrap" style="margin-top:6px;">
+                  <span>Pendant Bottom Height: <strong id="pendant-height-val">2.10 m</strong></span>
+                  <input id="pendant-height" type="range" min="1.70" max="2.55" step="0.05" value="2.10" />
+                </label>
+              </div>
             </div>
-          </div>
+          </details>
 
-          <div class="panel-group">
-            <h3>Add Furniture</h3>
-            <div class="chip-grid" id="furniture-palette">
-              <button type="button" class="chip-btn" data-add-furniture="desk">+ Desk</button>
-              <button type="button" class="chip-btn" data-add-furniture="modular-chair">+ Modular Chair</button>
-              <button type="button" class="chip-btn" data-add-furniture="office-chair">+ Task Chair</button>
-              <button type="button" class="chip-btn" data-add-furniture="sofa">+ Sofa</button>
-              <button type="button" class="chip-btn" data-add-furniture="armchair">+ Armchair</button>
-              <button type="button" class="chip-btn" data-add-furniture="guest-chair">+ Guest Chair</button>
-              <button type="button" class="chip-btn" data-add-furniture="coffee-table">+ Coffee Table</button>
-              <button type="button" class="chip-btn" data-add-furniture="bookshelf">+ Bookshelf</button>
-              <button type="button" class="chip-btn" data-add-furniture="wardrobe">+ Wardrobe</button>
-              <button type="button" class="chip-btn" data-add-furniture="credenza">+ Console</button>
-              <button type="button" class="chip-btn" data-add-furniture="plant">+ Plant</button>
-              <button type="button" class="chip-btn" data-add-furniture="floor-lamp">+ Floor Lamp</button>
-              <button type="button" class="chip-btn" data-add-furniture="rug">+ Area Rug</button>
-              <button type="button" class="chip-btn" data-add-furniture="acoustic-panel">+ Wall Feature</button>
+          <details class="accordion">
+            <summary>
+              <span class="acc-title">Add Furniture</span>
+              <span class="acc-right">
+                <span class="acc-badge" id="badge-furn-count"></span>
+                <svg class="acc-chevron" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m4 6 4 4 4-4" />
+                </svg>
+              </span>
+            </summary>
+            <div class="accordion-body">
+              <div class="chip-grid" id="furniture-palette">
+                <button type="button" class="chip-btn" data-add-furniture="desk">+ Desk</button>
+                <button type="button" class="chip-btn" data-add-furniture="modular-chair">+ Modular Chair</button>
+                <button type="button" class="chip-btn" data-add-furniture="office-chair">+ Task Chair</button>
+                <button type="button" class="chip-btn" data-add-furniture="sofa">+ Sofa</button>
+                <button type="button" class="chip-btn" data-add-furniture="armchair">+ Armchair</button>
+                <button type="button" class="chip-btn" data-add-furniture="guest-chair">+ Guest Chair</button>
+                <button type="button" class="chip-btn" data-add-furniture="coffee-table">+ Coffee Table</button>
+                <button type="button" class="chip-btn" data-add-furniture="bookshelf">+ Bookshelf</button>
+                <button type="button" class="chip-btn" data-add-furniture="wardrobe">+ Wardrobe</button>
+                <button type="button" class="chip-btn" data-add-furniture="credenza">+ Console</button>
+                <button type="button" class="chip-btn" data-add-furniture="plant">+ Plant</button>
+                <button type="button" class="chip-btn" data-add-furniture="floor-lamp">+ Floor Lamp</button>
+                <button type="button" class="chip-btn" data-add-furniture="rug">+ Area Rug</button>
+                <button type="button" class="chip-btn" data-add-furniture="acoustic-panel">+ Wall Feature</button>
+              </div>
             </div>
-          </div>
+          </details>
         </section>
 
         <!-- TAB: ELECTRICAL -->
@@ -280,7 +416,7 @@
         <!-- TAB: INSPECTOR -->
         <section class="tab-pane" id="tab-inspector">
           <div id="inspector-empty" class="empty-state">
-            Click any <strong>furniture item</strong> or <strong>electrical symbol</strong> in the 2D plan (or schedule) to inspect and edit its exact coordinates, height AFF, circuit, and contractor notes.
+            Click any <strong>furniture item</strong> or <strong>electrical symbol</strong> in the 2D plan, 3D preview, or schedule to inspect and edit its exact coordinates, finish, and notes.
           </div>
           <div id="inspector-content" class="hidden"></div>
         </section>
@@ -377,42 +513,54 @@
       <!-- 2D FLOOR PLAN PANE -->
       <section class="pane pane-2d" id="pane-2d">
         <div class="pane-header">
-          <div>
-            <strong id="plan-title">2D Floor Plan</strong>
-            <span class="pane-hint" id="plan-hint">Drag furniture to arrange • Click any item to adjust</span>
-          </div>
+          <strong id="plan-title">2D Floor Plan</strong>
           <div class="legend-inline">
-            <button id="btn-toggle-orientation" class="btn btn-sm" type="button" title="Toggle 2D plan between Portrait and Landscape">Orientation: Portrait</button>
             <span class="engineer-only-inline"><i class="dot dot-new"></i> Planned Electrical</span>
+            <button id="btn-toggle-orientation" class="btn btn-xs" type="button" title="Toggle 2D plan between Portrait and Landscape">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12.5 5.5A5 5 0 1 0 13 9" />
+                <path d="M10 5.5h3v-3" />
+              </svg>
+              <span class="btn-label">Portrait</span>
+            </button>
           </div>
         </div>
         <div class="svg-stage" id="plan-stage">
           <svg id="plan-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+          <div class="canvas-hint-bar no-print" id="canvas-hint-bar">
+            <span id="plan-hint">Drag furniture • Click to edit • R to rotate</span>
+            <button id="btn-cancel-place-overlay" class="btn btn-xs btn-danger hidden" type="button">Cancel (Esc)</button>
+          </div>
         </div>
       </section>
+
+      <div id="split-resizer" class="split-resizer no-print" role="separator" aria-orientation="vertical" title="Drag to resize panes (double-click to reset)"></div>
 
       <!-- 3D WALKTHROUGH PANE -->
       <section class="pane pane-3d" id="pane-3d">
         <div class="pane-header">
           <strong>3D Room Preview</strong>
           <div class="viewer-controls">
-            <div class="cam-presets" id="lens-presets" title="Camera lens perspective">
-              <button type="button" data-fov="55" class="active" title="Balanced interior architectural lens">Standard</button>
-              <button type="button" data-fov="74" title="Wide-angle lens for narrow 3.22 m room views">Wide</button>
-              <button type="button" data-fov="92" title="Ultra-wide architectural lens for tight interior corners">Ultra-Wide</button>
-            </div>
-            <div class="cam-presets" id="cam-presets">
-              <button type="button" data-cam="overview">Overview</button>
-              <button type="button" data-cam="door">From Door</button>
-              <button type="button" data-cam="counseling">Counseling</button>
-              <button type="button" data-cam="workspace">Workspace</button>
-              <button type="button" data-cam="top">Top</button>
+            <button id="btn-toggle-folding" class="btn btn-xs btn-accent hidden" type="button" title="Toggle folding wall open or closed">
+              <span class="btn-label">Fold: Closed</span>
+            </button>
+            <div class="segmented segmented-xs" id="lens-presets" title="Camera lens perspective">
+              <button type="button" data-fov="55" class="active" title="Standard architectural lens (55°)">Std</button>
+              <button type="button" data-fov="74" title="Wide-angle lens for narrow 3.22 m room views (74°)">Wide</button>
+              <button type="button" data-fov="92" title="Ultra-wide lens for tight interior corners (92°)">Ultra</button>
             </div>
           </div>
         </div>
         <div class="canvas-stage" id="viewer-3d-container">
           <div id="viewer-3d-fallback" class="viewer-fallback hidden">
             3D WebGL preview could not load (Three.js CDN unavailable offline). 2D Contractor Plan, Wall Elevations, and Schedule remain 100% functional.
+          </div>
+          <div class="cam-dock no-print" id="cam-presets" role="group" aria-label="3D camera views">
+            <button type="button" data-cam="overview" class="active">Overview</button>
+            <button type="button" data-cam="door">From Door</button>
+            <button type="button" data-cam="counseling">Counseling</button>
+            <button type="button" data-cam="workspace">Workspace</button>
+            <button type="button" data-cam="top">Top</button>
           </div>
         </div>
       </section>

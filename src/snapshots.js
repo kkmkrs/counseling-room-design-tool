@@ -1,6 +1,7 @@
 import { SNAPSHOT_STORAGE_KEY, SNAPSHOT_AUTHOR_KEY } from './constants.js';
 import { $, cloneData, escapeHtml, downloadTextFile, showToast } from './utils.js';
 import { state, getActivePreset, pushHistory } from './state.js';
+import { buildSharePayloadFromSnapshot, copyShareUrl } from './share.js';
 
 function authorColor(name) {
   const palette = [
@@ -319,6 +320,11 @@ export function renderSnapshotsUI(onApplied = state._snapshotOnApply) {
   if (countEl) {
     countEl.textContent = state.snapshots.length ? `(${visible.length} of ${state.snapshots.length})` : '';
   }
+  const tabBadge = $('snap-tab-badge');
+  if (tabBadge) {
+    tabBadge.textContent = String(state.snapshots.length);
+    tabBadge.classList.toggle('hidden', state.snapshots.length === 0);
+  }
 
   if (!visible.length) {
     listEl.innerHTML = '<p class="muted-note" style="margin:6px 0;">No snapshots saved yet. Enter your name and a version label above to save the current room option.</p>';
@@ -348,6 +354,7 @@ export function renderSnapshotsUI(onApplied = state._snapshotOnApply) {
         <div class="snapshot-actions">
           <button type="button" class="btn btn-sm btn-primary" data-snap-action="load" data-snap-id="${escapeHtml(snap.id)}">Load</button>
           <button type="button" class="btn btn-sm" data-snap-action="copy" data-snap-id="${escapeHtml(snap.id)}" title="Open as a separate layout option in the Layout dropdown">Load as New Layout</button>
+          <button type="button" class="btn btn-sm" data-snap-action="share" data-snap-id="${escapeHtml(snap.id)}" title="Copy a shareable URL that opens this proposal in any browser">Copy Link</button>
           <button type="button" class="btn btn-sm btn-danger" data-snap-action="delete" data-snap-id="${escapeHtml(snap.id)}">Delete</button>
         </div>
       </div>
@@ -360,6 +367,10 @@ export function renderSnapshotsUI(onApplied = state._snapshotOnApply) {
       const action = btn.dataset.snapAction;
       if (action === 'load') applySnapshot(id, false, onApplied);
       else if (action === 'copy') applySnapshot(id, true, onApplied);
+      else if (action === 'share') {
+        const snap = state.snapshots.find((s) => s.id === id);
+        if (snap) copyShareUrl(buildSharePayloadFromSnapshot(snap), snap.name);
+      }
       else if (action === 'delete') deleteSnapshot(id, onApplied);
     });
   });

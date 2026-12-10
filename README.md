@@ -14,7 +14,7 @@ This project is pure static HTML/CSS/ES modules (`index.html`, `styles.css`, `ro
 - **Static URL (GitHub Pages / Vercel / Netlify / Cloudflare Pages):**
   1. Push the repository to GitHub and enable **GitHub Pages** (`Settings -> Pages -> Deploy from a branch: main / (root)`).
   2. Share the generated `https://<user>.github.io/<repo>/` URL with collaborators or your contractor.
-  3. Changes made on the static URL save locally in each visitor's browser, and anyone can share their proposals with **+ Save Proposal -> Export JSON** (or **Export Config**).
+  3. Changes made on the static URL save locally in each visitor's browser, and anyone can share a layout instantly using **Share Link** in the top bar (or **Copy Link** on any saved proposal) — it generates a self-contained `#share=...` URL that opens that exact layout in any browser or device, no account required. You can also use **+ Save Proposal -> Export JSON** (or **Export Config**) to merge changes back into the repo.
 - **Live Shared Server:** Run `HOST=0.0.0.0 PORT=3456 node server.js` on a Node host or tunnel so saves write directly to `room-config.json` and `snapshots.json`.
 
 ## What You Can Do

@@ -1,8 +1,9 @@
 import { THEME_STORAGE_KEY, SNAPSHOT_AUTHOR_KEY } from './constants.js';
-import { $ } from './utils.js';
+import { $, showToast } from './utils.js';
 import { state, loadConfig, getActivePreset, setDirty, updateHistoryButtons } from './state.js';
 import { setupPlanInteraction } from './plan2d.js';
 import { loadSnapshots, renderSnapshotsUI } from './snapshots.js';
+import { parseShareFromHash, applySharedPayload } from './share.js';
 import {
   refreshAll,
   selectItem,
@@ -46,10 +47,22 @@ async function initViewer3D() {
   }
 }
 
+async function handleShareHash(isStartup = false) {
+  const shared = await parseShareFromHash(location.hash);
+  if (!shared) return false;
+  if (!applySharedPayload(shared)) return false;
+  if (!isStartup) {
+    refreshAll({ inspector: true, dirty: false });
+  }
+  showToast(`Opened shared layout: "${shared.name || 'Shared Layout'}"`, 'success');
+  return true;
+}
+
 async function init() {
   try {
     await loadConfig();
     await loadSnapshots();
+    await handleShareHash(true);
 
     let savedTheme = 'dark';
     try {
@@ -73,6 +86,10 @@ async function init() {
     updateHistoryButtons();
     setTheme(savedTheme);
     setStage('design');
+
+    window.addEventListener('hashchange', () => {
+      handleShareHash(false);
+    });
 
     await initViewer3D();
   } catch (err) {

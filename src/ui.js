@@ -37,6 +37,11 @@ import {
   importSnapshots,
   renderSnapshotsUI
 } from './snapshots.js';
+import {
+  SHARED_PRESET_ID,
+  buildSharePayloadFromCurrent,
+  copyShareUrl
+} from './share.js';
 
 export function updateAppBanner() {
   const banner = $('app-banner');
@@ -46,8 +51,13 @@ export function updateAppBanner() {
   if (resetBtn) resetBtn.classList.toggle('hidden', state.hasBackend || !state.usingLocalDraft);
   if (!banner) return;
 
-  if (!state.hasBackend && state.usingLocalDraft) {
-    banner.innerHTML = 'Viewing your <strong>browser-saved draft</strong> on this online link. Click <strong>Reset Draft</strong> to return to the published layout, or use <strong>Export Config</strong> / <strong>+ Save Proposal</strong> to share.';
+  const active = getActivePreset();
+  if (state.sharedLinkMeta && active && active.id === SHARED_PRESET_ID) {
+    const byStr = state.sharedLinkMeta.author ? ` (by ${escapeHtml(state.sharedLinkMeta.author)})` : '';
+    banner.innerHTML = `Opened shared layout: <strong>${escapeHtml(state.sharedLinkMeta.name)}</strong>${byStr} — open the <strong>Proposals</strong> tab or <strong>⋯</strong> menu to save it to your browser, or switch templates anytime.`;
+    banner.classList.remove('hidden');
+  } else if (!state.hasBackend && state.usingLocalDraft) {
+    banner.innerHTML = 'Viewing your <strong>browser-saved draft</strong> on this online link. Use the <strong>⋯</strong> menu to reset or export, or save under <strong>Proposals</strong> to share.';
     banner.classList.remove('hidden');
   } else {
     banner.classList.add('hidden');
@@ -113,7 +123,9 @@ export function setTheme(theme) {
   }
   const btn = $('btn-toggle-theme');
   if (btn) {
-    btn.textContent = next === 'dark' ? '☀ Light' : '☾ Dark';
+    const label = next === 'dark' ? 'Switch to Light mode' : 'Switch to Dark mode';
+    btn.title = label;
+    btn.setAttribute('aria-label', label);
   }
   if (state.viewer3d && state.viewer3d.setTheme) {
     state.viewer3d.setTheme(next);
@@ -131,6 +143,10 @@ export function setPlacementType(type) {
   });
   const cancelBtn = $('btn-cancel-place');
   if (cancelBtn) cancelBtn.classList.toggle('hidden', !type);
+  const cancelOverlay = $('btn-cancel-place-overlay');
+  if (cancelOverlay) cancelOverlay.classList.toggle('hidden', !type);
+  const hintBar = $('canvas-hint-bar');
+  if (hintBar) hintBar.classList.toggle('placing', Boolean(type));
 
   const hint = $('plan-hint');
   if (hint) {
@@ -138,7 +154,7 @@ export function setPlacementType(type) {
       hint.textContent = `Click on any wall (or ceiling) in the 2D plan to place ${ELEC_CATALOG[type].label}`;
     } else {
       hint.textContent = state.stage === 'design'
-        ? 'Drag furniture to arrange • Click any item to adjust'
+        ? 'Drag furniture • Click to edit • R to rotate'
         : 'Drag furniture or electrical points • Click to inspect';
     }
   }
@@ -157,7 +173,9 @@ export function setStage(stage) {
 
   const quickSnapBtn = $('btn-quick-snapshot');
   if (quickSnapBtn) {
-    quickSnapBtn.textContent = next === 'design' ? '+ Save Proposal' : '+ Snapshot';
+    const lbl = quickSnapBtn.querySelector('.menu-label');
+    if (lbl) lbl.textContent = next === 'design' ? 'Save Proposal' : 'Save Snapshot';
+    else quickSnapBtn.textContent = next === 'design' ? '+ Save Proposal' : '+ Snapshot';
   }
 
   const planTitle = $('plan-title');
@@ -219,11 +237,16 @@ export function renderSidebarUI() {
   if (furnWidthNote) furnWidthNote.textContent = `Recommended dimensions & clearances for this ${room.width.toFixed(2)} m wide room (click row to inspect)`;
 
   const foldBtn = $('btn-toggle-folding');
-  if (preset.partition && preset.partition.type === 'folding') {
-    foldBtn.classList.remove('hidden');
-    foldBtn.textContent = preset.partition.open ? 'Folding Wall: Open' : 'Folding Wall: Closed';
-  } else {
-    foldBtn.classList.add('hidden');
+  if (foldBtn) {
+    if (preset.partition && preset.partition.type === 'folding') {
+      foldBtn.classList.remove('hidden');
+      const foldLabel = foldBtn.querySelector('.btn-label');
+      const text = preset.partition.open ? 'Fold: Open' : 'Fold: Closed';
+      if (foldLabel) foldLabel.textContent = text;
+      else foldBtn.textContent = text;
+    } else {
+      foldBtn.classList.add('hidden');
+    }
   }
 
   const sel = $('preset-select');
@@ -276,7 +299,8 @@ export function renderSidebarUI() {
   }
 
   const pType = part.type || 'none';
-  $('partition-type').value = pType;
+  const partSelect = $('partition-type');
+  if (partSelect) partSelect.value = pType;
   document.querySelectorAll('#quick-partition-group [data-part-type]').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.partType === pType);
   });
@@ -296,6 +320,52 @@ export function renderSidebarUI() {
     $('partition-door-frosted').checked = Boolean(part.doorFrosted);
     $('partition-door-frosted-wrap').classList.toggle('hidden', pType === 'folding' || pType === 'none');
   }
+
+  // Accordion summary badges
+  const deskTitles = {
+    'coaching-wall': 'Coaching',
+    'welcome-reception': 'Reception',
+    'art-craft-island': 'Art Island',
+    'workshop-6': 'Workshop'
+  };
+  const badgeDesk = $('badge-desk-mode');
+  if (badgeDesk) badgeDesk.textContent = deskTitles[preset.deskArrangement] || 'Custom';
+
+  const counselTitles = {
+    'one-to-one-angled': '1:1 (120°)',
+    'window-lounge': 'Window Trio',
+    'couples-family': 'Co-Therapy',
+    'equal-triad': '3-Chair Triad',
+    'group-circle-5': 'Group Circle',
+    'alcove-refuge': 'Alcove',
+    'creative-play-lounge': 'Open Rug'
+  };
+  const badgeCounsel = $('badge-counseling-mode');
+  if (badgeCounsel) badgeCounsel.textContent = counselTitles[preset.counselingSeating] || 'Custom';
+
+  const partLabels = {
+    folding: 'Folding',
+    'fixed-glass': 'Glass',
+    'glass-brick': 'Bricks',
+    none: 'Open Plan'
+  };
+  const badgePart = $('badge-partition-type');
+  if (badgePart) {
+    badgePart.textContent = pType === 'none'
+      ? 'Open Plan'
+      : `${partLabels[pType] || pType} · ${Number(part.x).toFixed(2)} m`;
+  }
+
+  const floorLabels = {
+    terrazzo: 'Terrazzo',
+    oak: 'Oak',
+    birch: 'Birch'
+  };
+  const badgeFinishes = $('badge-finishes');
+  if (badgeFinishes) badgeFinishes.textContent = floorLabels[finishes.floorType || 'terrazzo'] || 'Custom';
+
+  const badgeFurn = $('badge-furn-count');
+  if (badgeFurn) badgeFurn.textContent = `${(preset.furniture || []).length} in room`;
 
   const currentWall = (finishes.wallColor || '#E8E2D5').toUpperCase();
   document.querySelectorAll('#wall-swatches .swatch').forEach((btn) => {
@@ -348,6 +418,8 @@ export function renderSidebarUI() {
 export function renderInspector() {
   const emptyEl = $('inspector-empty');
   const box = $('inspector-content');
+  const tabDot = $('inspector-tab-dot');
+  if (tabDot) tabDot.classList.toggle('hidden', !state.selected);
   if (!emptyEl || !box) return;
   if (!state.selected) {
     emptyEl.classList.remove('hidden');
@@ -361,6 +433,7 @@ export function renderInspector() {
     const item = (preset.furniture || []).find((f) => f.id === state.selected.id);
     if (!item) {
       state.selected = null;
+      if (tabDot) tabDot.classList.add('hidden');
       emptyEl.classList.remove('hidden');
       box.classList.add('hidden');
       return;
@@ -376,15 +449,18 @@ export function renderInspector() {
 
     box.innerHTML = `
       <div class="panel-group">
-        <h3>Selected Furniture</h3>
+        <div class="inspector-header">
+          <h3>Selected Furniture</h3>
+          <button id="ins-deselect" class="btn-icon" type="button" title="Deselect (Esc)" aria-label="Deselect">×</button>
+        </div>
         <label class="field"><span>Label</span><input id="ins-label" type="text" value="${escapeHtml(item.label)}" /></label>
-        <div class="form-grid">
+        <div class="form-grid-3">
           <label class="field"><span>X (m)</span><input id="ins-x" type="number" step="0.02" value="${Number(item.x)}" /></label>
           <label class="field"><span>Y (m)</span><input id="ins-y" type="number" step="0.02" value="${Number(item.y)}" /></label>
+          <label class="field"><span>Rot (°)</span><input id="ins-rot" type="number" step="15" value="${Number(item.rot || 0)}" /></label>
           <label class="field"><span>Width (m)</span><input id="ins-w" type="number" step="0.02" min="0.1" value="${Number(item.w)}" /></label>
           <label class="field"><span>Depth (m)</span><input id="ins-d" type="number" step="0.02" min="0.02" value="${Number(item.d)}" /></label>
           <label class="field"><span>Height (m)</span><input id="ins-h" type="number" step="0.02" min="0.01" value="${Number(item.h)}" /></label>
-          <label class="field"><span>Rotation (°)</span><input id="ins-rot" type="number" step="15" value="${Number(item.rot || 0)}" /></label>
         </div>
         <div class="btn-row" style="margin-top:8px;">
           <button id="ins-rot-45" class="btn btn-sm" type="button">Rotate +45°</button>
@@ -444,6 +520,9 @@ export function renderInspector() {
         ` : ''}
       </div>
     `;
+
+    const deselectBtn = $('ins-deselect');
+    if (deselectBtn) deselectBtn.addEventListener('click', () => selectItem(null, null));
 
     const bindNum = (id, key) => {
       $(id).addEventListener('change', (e) => {
@@ -568,6 +647,7 @@ export function renderInspector() {
     const item = (preset.electrical || []).find((e) => e.id === state.selected.id);
     if (!item) {
       state.selected = null;
+      if (tabDot) tabDot.classList.add('hidden');
       emptyEl.classList.remove('hidden');
       box.classList.add('hidden');
       return;
@@ -591,7 +671,10 @@ export function renderInspector() {
 
     box.innerHTML = `
       <div class="panel-group">
-        <h3>Selected Electrical Point</h3>
+        <div class="inspector-header">
+          <h3>Selected Electrical Point</h3>
+          <button id="ins-deselect" class="btn-icon" type="button" title="Deselect (Esc)" aria-label="Deselect">×</button>
+        </div>
         <div class="form-grid">
           <label class="field"><span>Code</span><input id="ins-code" type="text" value="${escapeHtml(item.code)}" /></label>
           <label class="field">
@@ -623,6 +706,9 @@ export function renderInspector() {
         <button id="ins-delete" class="btn btn-sm btn-danger" type="button" style="width:100%;">Delete Point</button>
       </div>
     `;
+
+    const elecDeselectBtn = $('ins-deselect');
+    if (elecDeselectBtn) elecDeselectBtn.addEventListener('click', () => selectItem(null, null));
 
     let codePushed = false;
     $('ins-code').addEventListener('input', (e) => {
@@ -761,14 +847,20 @@ export function bindUIEvents() {
 
   $('btn-toggle-sidebar').addEventListener('click', () => {
     const shell = document.querySelector('.app-shell');
+    const btn = $('btn-toggle-sidebar');
     const collapsed = shell.classList.toggle('sidebar-collapsed');
-    $('btn-toggle-sidebar').textContent = collapsed ? '» Show Panel' : '« Hide Panel';
+    btn.classList.toggle('active', !collapsed);
+    btn.setAttribute('aria-expanded', String(!collapsed));
+    btn.title = collapsed ? 'Show sidebar' : 'Hide sidebar';
     if (state.viewer3d) state.viewer3d.resize();
   });
 
   $('btn-toggle-orientation').addEventListener('click', () => {
     state.planPortrait = !state.planPortrait;
-    $('btn-toggle-orientation').textContent = state.planPortrait ? 'Orientation: Portrait' : 'Orientation: Landscape';
+    const lbl = $('btn-toggle-orientation').querySelector('.btn-label');
+    const text = state.planPortrait ? 'Portrait' : 'Landscape';
+    if (lbl) lbl.textContent = text;
+    else $('btn-toggle-orientation').textContent = text;
     renderPlanSVG($('plan-svg'), { interactive: true });
   });
 
@@ -784,7 +876,8 @@ export function bindUIEvents() {
   document.querySelectorAll('#quick-partition-group [data-part-type]').forEach((btn) => {
     btn.addEventListener('click', () => setPartitionType(btn.dataset.partType));
   });
-  $('partition-type').addEventListener('change', (e) => setPartitionType(e.target.value));
+  const partTypeSel = $('partition-type');
+  if (partTypeSel) partTypeSel.addEventListener('change', (e) => setPartitionType(e.target.value));
 
   let partSlidePushed = false;
   $('partition-x').addEventListener('input', (e) => {
@@ -967,6 +1060,8 @@ export function bindUIEvents() {
     });
   });
   $('btn-cancel-place').addEventListener('click', () => setPlacementType(null));
+  const cancelOverlayBtn = $('btn-cancel-place-overlay');
+  if (cancelOverlayBtn) cancelOverlayBtn.addEventListener('click', () => setPlacementType(null));
   $('btn-clear-electrical').addEventListener('click', () => {
     const preset = getActivePreset();
     if (!preset || !preset.electrical || !preset.electrical.length) return;
@@ -1009,9 +1104,73 @@ export function bindUIEvents() {
 
   document.querySelectorAll('#cam-presets button').forEach((btn) => {
     btn.addEventListener('click', () => {
+      document.querySelectorAll('#cam-presets button').forEach((b) => b.classList.toggle('active', b === btn));
       if (state.viewer3d) state.viewer3d.setCameraPreset(btn.dataset.cam);
     });
   });
+
+  // Split-pane horizontal resizer
+  const resizer = $('split-resizer');
+  const workspace = $('workspace');
+  if (resizer && workspace) {
+    resizer.addEventListener('pointerdown', (e) => {
+      if (state.viewMode !== 'split') return;
+      e.preventDefault();
+      resizer.setPointerCapture(e.pointerId);
+      document.body.classList.add('is-resizing');
+
+      const onMove = (ev) => {
+        const rect = workspace.getBoundingClientRect();
+        if (!rect.width) return;
+        const pct = clamp(((ev.clientX - rect.left) / rect.width) * 100, 24, 74);
+        workspace.style.setProperty('--split-2d', `${pct.toFixed(1)}%`);
+        if (state.viewer3d) state.viewer3d.resize();
+      };
+      const onUp = () => {
+        document.body.classList.remove('is-resizing');
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        if (state.viewer3d) state.viewer3d.resize();
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    });
+
+    resizer.addEventListener('dblclick', () => {
+      workspace.style.removeProperty('--split-2d');
+      if (state.viewer3d) state.viewer3d.resize();
+    });
+  }
+
+  // Topbar overflow popover menu
+  const moreBtn = $('btn-more-menu');
+  const moreMenu = $('more-menu-dropdown');
+  const closeMoreMenu = () => {
+    if (!moreMenu || !moreBtn) return;
+    moreMenu.classList.add('hidden');
+    moreBtn.setAttribute('aria-expanded', 'false');
+  };
+  if (moreBtn && moreMenu) {
+    moreBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isOpen = !moreMenu.classList.contains('hidden');
+      moreMenu.classList.toggle('hidden', isOpen);
+      moreBtn.setAttribute('aria-expanded', String(!isOpen));
+    });
+    moreMenu.querySelectorAll('.menu-item').forEach((item) => {
+      item.addEventListener('click', closeMoreMenu);
+    });
+    document.addEventListener('click', (e) => {
+      if (!moreMenu.classList.contains('hidden') && !moreMenu.contains(e.target) && e.target !== moreBtn) {
+        closeMoreMenu();
+      }
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !moreMenu.classList.contains('hidden')) {
+        closeMoreMenu();
+      }
+    });
+  }
 
   document.querySelectorAll('#lens-presets button').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -1035,7 +1194,12 @@ export function bindUIEvents() {
     const shell = document.querySelector('.app-shell');
     if (shell && shell.classList.contains('sidebar-collapsed')) {
       shell.classList.remove('sidebar-collapsed');
-      $('btn-toggle-sidebar').textContent = '« Hide Panel';
+      const toggleBtn = $('btn-toggle-sidebar');
+      if (toggleBtn) {
+        toggleBtn.classList.add('active');
+        toggleBtn.setAttribute('aria-expanded', 'true');
+        toggleBtn.title = 'Hide sidebar';
+      }
       if (state.viewer3d) state.viewer3d.resize();
     }
     switchTab('snapshots');
@@ -1062,6 +1226,13 @@ export function bindUIEvents() {
   });
 
   $('btn-save').addEventListener('click', saveConfig);
+  const shareBtn = $('btn-share-link');
+  if (shareBtn) {
+    shareBtn.addEventListener('click', () => {
+      const preset = getActivePreset();
+      copyShareUrl(buildSharePayloadFromCurrent(), (preset && preset.name) || 'Current layout');
+    });
+  }
   const exportCfgBtn = $('btn-export-config');
   if (exportCfgBtn) exportCfgBtn.addEventListener('click', exportConfigJson);
   const resetDraftBtn = $('btn-reset-draft');

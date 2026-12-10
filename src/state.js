@@ -6,6 +6,7 @@ export const state = {
   publishedConfig: null,
   hasBackend: false,
   usingLocalDraft: false,
+  sharedLinkMeta: null,
   dirty: false,
   theme: 'dark',
   stage: 'design',
@@ -230,6 +231,7 @@ export function resetLocalDraft() {
   }
   state.config = cloneData(state.publishedConfig);
   state.usingLocalDraft = false;
+  state.sharedLinkMeta = null;
   state.selected = null;
   state.history = { past: [], future: [] };
   updateHistoryButtons();
