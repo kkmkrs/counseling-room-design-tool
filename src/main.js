@@ -4,6 +4,7 @@ import { state, loadConfig, getActivePreset, setDirty, updateHistoryButtons } fr
 import { setupPlanInteraction } from './plan2d.js';
 import { loadSnapshots, renderSnapshotsUI } from './snapshots.js';
 import { parseShareFromHash, applySharedPayload } from './share.js';
+import { initTutorial } from './tutorial.js';
 import {
   refreshAll,
   selectItem,
@@ -86,6 +87,7 @@ async function init() {
     updateHistoryButtons();
     setTheme(savedTheme);
     setStage('design');
+    initTutorial();
 
     window.addEventListener('hashchange', () => {
       handleShareHash(false);

@@ -132,6 +132,15 @@
             </svg>
             <span class="menu-label">Reset Local Draft</span>
           </button>
+          <div class="menu-divider"></div>
+          <button id="btn-start-tour" class="menu-item" type="button" role="menuitem">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="8" cy="8" r="6" />
+              <path d="M6.4 6.2a1.7 1.7 0 0 1 3.3.5c0 1.1-1.7 1.4-1.7 2.4" />
+              <circle cx="8" cy="11.6" r="0.6" fill="currentColor" stroke="none" />
+            </svg>
+            <span class="menu-label">Quick Guide</span>
+          </button>
           <div class="menu-divider engineer-only"></div>
           <button id="btn-export-svg" class="menu-item engineer-only" type="button" role="menuitem">
             <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -183,7 +192,6 @@
         <!-- TAB: DESIGN -->
         <section class="tab-pane active" id="tab-design">
           <div class="overview-card">
-            <p id="preset-description" class="muted-note"></p>
             <div class="zone-stats" id="zone-stats"></div>
           </div>
 
@@ -199,16 +207,15 @@
             </summary>
             <div class="accordion-body">
               <div class="elec-palette" id="desk-arrange-palette">
-                <button type="button" class="elec-btn" data-desk-arrange="coaching-wall"><span>Job Prep &amp; Coaching</span><small>Side-by-side desks + welcome</small></button>
-                <button type="button" class="elec-btn" data-desk-arrange="welcome-reception"><span>Welcome &amp; Intake</span><small>Welcome lounge + L-reception</small></button>
-                <button type="button" class="elec-btn" data-desk-arrange="art-craft-island"><span>Art &amp; Crafts Studio</span><small>1.4×1.4m island, 4 wide seats</small></button>
-                <button type="button" class="elec-btn" data-desk-arrange="workshop-6"><span>Group Workshop (6)</span><small>Long table, full chair pull-back</small></button>
+                <button type="button" class="elec-btn" data-desk-arrange="coaching-wall" title="Side-by-side desks + welcome"><span>Job Prep &amp; Coaching</span></button>
+                <button type="button" class="elec-btn" data-desk-arrange="welcome-reception" title="Welcome lounge + L-reception"><span>Welcome &amp; Intake</span></button>
+                <button type="button" class="elec-btn" data-desk-arrange="art-craft-island" title="1.4×1.4m island, 4 wide seats"><span>Art &amp; Crafts Studio</span></button>
+                <button type="button" class="elec-btn" data-desk-arrange="workshop-6" title="Long table, full chair pull-back"><span>Group Workshop (6)</span></button>
               </div>
               <label class="checkbox-inline" style="margin-top:8px;">
                 <input id="toggle-desk-laptops" type="checkbox" checked />
-                Show Laptops on Desks
+                Desk Laptops
               </label>
-              <div id="desk-insight" class="insight-note"></div>
             </div>
           </details>
 
@@ -224,15 +231,14 @@
             </summary>
             <div class="accordion-body">
               <div class="elec-palette" id="counseling-seating-palette">
-                <button type="button" class="elec-btn" data-counseling-seating="one-to-one-angled"><span>1:1 Sanctuary (120°)</span><small>Angled comfort, no glare</small></button>
-                <button type="button" class="elec-btn" data-counseling-seating="window-lounge"><span>Window-Facing Trio</span><small>Sofa by partition + 2 window chairs</small></button>
-                <button type="button" class="elec-btn" data-counseling-seating="couples-family"><span>Couples / Co-Therapy</span><small>Sofa + 2 angled armchairs</small></button>
-                <button type="button" class="elec-btn" data-counseling-seating="equal-triad"><span>Equal 3-Chair Triad</span><small>No sofa, equal hierarchy</small></button>
-                <button type="button" class="elec-btn" data-counseling-seating="group-circle-5"><span>Group Circle (6)</span><small>Circular peer/support group</small></button>
-                <button type="button" class="elec-btn" data-counseling-seating="alcove-refuge"><span>Alcove Refuge</span><small>Sheltered sofa + window gaze</small></button>
-                <button type="button" class="elec-btn" data-counseling-seating="creative-play-lounge" style="grid-column: 1 / -1;"><span>Open Rug / Expressive</span><small>Perimeter seats, open center</small></button>
+                <button type="button" class="elec-btn" data-counseling-seating="one-to-one-angled" title="Angled comfort, no glare"><span>1:1 Sanctuary (120°)</span></button>
+                <button type="button" class="elec-btn" data-counseling-seating="window-lounge" title="Sofa by partition + 2 window chairs"><span>Window-Facing Trio</span></button>
+                <button type="button" class="elec-btn" data-counseling-seating="couples-family" title="Sofa + 2 angled armchairs"><span>Couples / Co-Therapy</span></button>
+                <button type="button" class="elec-btn" data-counseling-seating="equal-triad" title="No sofa, equal hierarchy"><span>Equal 3-Chair Triad</span></button>
+                <button type="button" class="elec-btn" data-counseling-seating="group-circle-5" title="Circular peer/support group"><span>Group Circle (6)</span></button>
+                <button type="button" class="elec-btn" data-counseling-seating="alcove-refuge" title="Sheltered sofa + window gaze"><span>Alcove Refuge</span></button>
+                <button type="button" class="elec-btn" data-counseling-seating="creative-play-lounge" style="grid-column: 1 / -1;" title="Perimeter seats, open center"><span>Open Rug / Expressive</span></button>
               </div>
-              <div id="counseling-insight" class="insight-note"></div>
             </div>
           </details>
 
@@ -267,7 +273,7 @@
                 </div>
                 <label class="checkbox-inline" id="partition-open-wrap">
                   <input id="partition-open" type="checkbox" />
-                  Open / Folded Back
+                  Folded Open
                 </label>
                 <label class="checkbox-inline" id="partition-door-frosted-wrap">
                   <input id="partition-door-frosted" type="checkbox" />
@@ -304,14 +310,14 @@
               <label class="field">
                 <span>Floor Finish</span>
                 <select id="floor-type">
-                  <option value="terrazzo">Existing Terrazzo (Keep &amp; Polish)</option>
-                  <option value="oak">Warm Oak Wood Flooring</option>
-                  <option value="birch">Light Birch Wood Flooring</option>
+                  <option value="terrazzo">Terrazzo</option>
+                  <option value="oak">Warm Oak</option>
+                  <option value="birch">Light Birch</option>
                 </select>
               </label>
               <label class="checkbox-inline" style="margin-top:8px;">
                 <input id="toggle-ceiling-pendants" type="checkbox" checked />
-                Hanging Pendant Lights (2 Zones)
+                Pendant Lights
               </label>
               <div id="pendant-controls">
                 <label class="field" style="margin-top:6px;">
@@ -324,7 +330,7 @@
                   </select>
                 </label>
                 <label class="field" id="pendant-height-wrap" style="margin-top:6px;">
-                  <span>Pendant Bottom Height: <strong id="pendant-height-val">2.10 m</strong></span>
+                  <span>Height: <strong id="pendant-height-val">2.10 m</strong></span>
                   <input id="pendant-height" type="range" min="1.70" max="2.55" step="0.05" value="2.10" />
                 </label>
               </div>
@@ -377,7 +383,6 @@
 
           <div class="panel-group">
             <h3>Place Electrical Point</h3>
-            <p class="muted-note">Select a symbol below, then click any wall (or ceiling for ceiling lights) on the 2D plan to place it.</p>
             <div class="elec-palette" id="elec-palette">
               <button type="button" class="elec-btn" data-place-elec="DP"><span>2× Outlet</span><small>30 cm AFF</small></button>
               <button type="button" class="elec-btn" data-place-elec="SP"><span>1× Outlet</span><small>30 cm AFF</small></button>
@@ -390,23 +395,19 @@
               <button type="button" class="elec-btn" data-place-elec="INT"><span>Intercom / Entry</span><small>135 cm AFF</small></button>
             </div>
             <button type="button" id="btn-cancel-place" class="btn btn-sm hidden" style="margin-top:8px;width:100%;">Cancel Placement (Esc)</button>
-            <button type="button" id="btn-clear-electrical" class="btn btn-sm btn-danger" style="margin-top:8px;width:100%;">Clear All Points (Start from Scratch)</button>
+            <button type="button" id="btn-clear-electrical" class="btn btn-sm btn-danger" style="margin-top:8px;width:100%;">Clear All Points</button>
           </div>
 
           <div class="panel-group">
             <h3>Electrical Summary</h3>
             <div class="elec-counts" id="elec-counts"></div>
-            <p class="muted-note" style="margin-top:8px;">
-              <span class="dot dot-new"></span> Red = <strong>Planned electrical &amp; lighting</strong> (designed from scratch)
-            </p>
           </div>
         </section>
 
         <!-- TAB: SCOPE & ACOUSTICS (ENGINEER) -->
         <section class="tab-pane" id="tab-scope">
           <div class="panel-group">
-            <h3>Renovation Scope &amp; Soundproofing</h3>
-            <p class="muted-note">Specify soundproofing linings, acoustic clouds, and acoustic door/window replacements for contractor pricing.</p>
+            <h3>Soundproofing &amp; Scope</h3>
             <div class="toggle-list">
               <label><input type="checkbox" id="scope-sp-top" /> Soundproof Top Straight Wall (~7.5 cm)</label>
               <label><input type="checkbox" id="scope-sp-bottom" /> Soundproof Bottom Stepped Wall</label>
@@ -420,17 +421,17 @@
         <!-- TAB: INSPECTOR -->
         <section class="tab-pane" id="tab-inspector">
           <div id="inspector-empty" class="empty-state">
-            Click any <strong>furniture item</strong> or <strong>electrical symbol</strong> in the 2D plan, 3D preview, or schedule to inspect and edit its exact coordinates, finish, and notes.
+            Select an item in 2D or 3D to edit.
           </div>
           <div id="inspector-content" class="hidden"></div>
         </section>
 
         <!-- TAB: ROOM -->
         <section class="tab-pane" id="tab-room">
-          <div class="alert-box">
-            <strong>Site Verification Needed:</strong>
-            <span id="room-verify-note"></span>
-          </div>
+          <details class="alert-box alert-collapsible">
+            <summary><strong>Site Verification Note</strong></summary>
+            <p id="room-verify-note"></p>
+          </details>
 
           <div class="panel-group">
             <h3>Room Shell Dimensions (m)</h3>
@@ -475,27 +476,26 @@
         <!-- TAB: PROPOSALS / VERSION SNAPSHOTS -->
         <section class="tab-pane" id="tab-snapshots">
           <div class="panel-group">
-            <h3>Save Proposal / Version</h3>
-            <p class="muted-note">Save a named proposal or revision with your name so collaborators can compare layouts and technical drafts without overwriting each other.</p>
+            <h3>Save Proposal</h3>
             <div class="field-stack">
               <label class="field">
-                <span>Saved By (Name)</span>
-                <input id="snap-author" type="text" placeholder="e.g. Kyle, Sarah, Contractor" maxlength="40" />
+                <span>Name</span>
+                <input id="snap-author" type="text" placeholder="e.g. Kyle, Sarah" maxlength="40" />
               </label>
               <label class="field">
-                <span>Proposal / Version Label</span>
-                <input id="snap-name" type="text" placeholder="e.g. Reception + Window Sofa v2" maxlength="80" />
+                <span>Label</span>
+                <input id="snap-name" type="text" placeholder="e.g. Window Sofa v2" maxlength="80" />
               </label>
               <label class="field">
-                <span>Notes (Optional)</span>
-                <textarea id="snap-notes" rows="2" placeholder="What changed or why you like this option..." maxlength="300"></textarea>
+                <span>Notes</span>
+                <textarea id="snap-notes" rows="2" placeholder="Optional notes..." maxlength="300"></textarea>
               </label>
             </div>
             <button id="btn-save-snapshot" class="btn btn-primary" type="button" style="width:100%;margin-top:8px;">Save Snapshot</button>
           </div>
 
           <div class="panel-group">
-            <h3>Saved Proposals &amp; Versions <span id="snap-count" class="muted-note"></span></h3>
+            <h3>Saved <span id="snap-count" class="muted-note"></span></h3>
             <label class="field">
               <span>Filter by Person</span>
               <select id="snap-author-filter">
@@ -531,8 +531,8 @@
         </div>
         <div class="svg-stage" id="plan-stage">
           <svg id="plan-svg" xmlns="http://www.w3.org/2000/svg"></svg>
-          <div class="canvas-hint-bar no-print" id="canvas-hint-bar">
-            <span id="plan-hint">Drag furniture • Click to edit • R to rotate</span>
+          <div class="canvas-hint-bar hidden no-print" id="canvas-hint-bar">
+            <span id="plan-hint"></span>
             <button id="btn-cancel-place-overlay" class="btn btn-xs btn-danger hidden" type="button">Cancel (Esc)</button>
           </div>
         </div>
@@ -574,8 +574,8 @@
         <div class="elevations-scroll">
           <div class="card">
             <div class="card-head">
-              <h3>Unfolded Interior Wall Elevations (Heights Above Finished Floor)</h3>
-              <span class="muted-note" id="elev-height-note">All heights measured from finished floor (0.00 m) to ceiling (2.93 m)</span>
+              <h3>Wall Elevations</h3>
+              <span class="muted-note" id="elev-height-note">0.00 m – 2.93 m</span>
             </div>
             <div id="elevations-stage" class="elevations-stage">
               <svg id="elevations-svg" xmlns="http://www.w3.org/2000/svg"></svg>
@@ -584,8 +584,7 @@
 
           <div class="card">
             <div class="card-head">
-              <h3>Contractor Electrical &amp; Lighting Schedule</h3>
-              <span class="muted-note">Click any row to highlight &amp; edit in Inspector</span>
+              <h3>Electrical Schedule</h3>
             </div>
             <div class="table-wrap">
               <table class="schedule-table" id="schedule-table">
@@ -608,16 +607,15 @@
 
           <div class="card">
             <div class="card-head">
-              <h3>Contractor Renovation &amp; Soundproofing Scope</h3>
-              <span class="muted-note">Summary of demolition, replacement, soundproofing &amp; finish works</span>
+              <h3>Renovation Scope</h3>
             </div>
             <div id="scope-list" class="scope-list"></div>
           </div>
 
           <div class="card">
             <div class="card-head">
-              <h3>Furniture Ordering &amp; Sizing Guide</h3>
-              <span class="muted-note" id="furn-width-note">Recommended dimensions &amp; clearances for this 3.22 m wide room (click row to inspect)</span>
+              <h3>Furniture Guide</h3>
+              <span class="muted-note" id="furn-width-note"></span>
             </div>
             <div class="table-wrap">
               <table class="schedule-table" id="furniture-table">
@@ -640,6 +638,8 @@
 
   <!-- PRINT-ONLY 3-PAGE CONTRACTOR PACK -->
   <div id="print-pack" class="print-only"></div>
+
+  <div id="tour-root" class="tour-root hidden no-print" aria-live="polite"></div>
 
   <div id="toast-container" class="toast-container no-print"></div>
 

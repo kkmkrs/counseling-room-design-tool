@@ -83,7 +83,7 @@
     "floorType": "terrazzo",
     "woodTone": "#B68D65"
   },
-  "activePresetId": "option-a-folding",
+  "activePresetId": "option-b-partition",
   "presets": [
     {
       "id": "option-a-folding",
@@ -854,14 +854,15 @@
           "id": "b-rug",
           "type": "rug",
           "label": "Counseling Rug",
-          "x": 5.86,
-          "y": 0.54,
-          "w": 2.3,
-          "d": 2.1,
+          "x": 5.77,
+          "y": 0.35,
+          "w": 2.48,
+          "d": 2.48,
           "h": 0.015,
           "rot": 0,
           "color": "#D6CBB9",
-          "buyingTip": "210 × 230 cm thick low-pile wool/cotton rug + felt pad for acoustic absorption."
+          "buyingTip": "210 × 230 cm thick low-pile wool/cotton rug + felt pad for acoustic absorption.",
+          "variant": "round"
         },
         {
           "id": "b-sofa",
@@ -885,7 +886,7 @@
           "w": 0.76,
           "d": 0.78,
           "h": 0.85,
-          "rot": 155,
+          "rot": 140,
           "color": "#6E7F74",
           "buyingTip": "76 × 78 cm supportive lounge armchair."
         },
@@ -898,7 +899,7 @@
           "w": 0.76,
           "d": 0.78,
           "h": 0.85,
-          "rot": 25,
+          "rot": 40,
           "color": "#6E7F74",
           "buyingTip": "Matching 2nd window-side counseling armchair."
         },
@@ -1140,8 +1141,8 @@
         }
       ],
       "showPendants": true,
-      "pendantStyle": "linen-dome",
-      "pendantHeight": 2.1
+      "pendantStyle": "paper-lantern",
+      "pendantHeight": 1.95
     },
     {
       "id": "option-studio-bricks",

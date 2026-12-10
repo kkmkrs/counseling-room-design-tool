@@ -333,7 +333,9 @@ export function renderScopeAndFurniture(scopeContainer, furnitureTable, { onSele
           : f.x + f.w / 2 < part.x
             ? 'Front (Welcome/Desk)'
             : 'Back (Counseling)';
-      const dims = `${Math.round(f.w * 100)} × ${Math.round(f.d * 100)} × ${Math.round(f.h * 100)} cm`;
+      const dims = f.type === 'rug' && f.variant === 'round'
+        ? `Ø ${Math.round(Math.min(f.w, f.d) * 100)} × ${Math.round(f.h * 100)} cm (Round)`
+        : `${Math.round(f.w * 100)} × ${Math.round(f.d * 100)} × ${Math.round(f.h * 100)} cm`;
       tr.innerHTML = `
         <td>${escapeHtml(zone)}</td>
         <td><strong>${escapeHtml(f.label)}</strong></td>

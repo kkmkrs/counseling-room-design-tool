@@ -15,7 +15,21 @@ export function buildFurnitureMesh(THREE, item, sharedMats, Reflector) {
   const { darkMetal, fabricDark, oakMat, glideMat } = sharedMats;
 
   if (item.type === 'rug') {
-    const rug = buildBox(THREE, w, h, d, new THREE.MeshStandardMaterial({ color: item.color || '#D6CBB9', roughness: 0.95 }), 0, h / 2, 0);
+    const rugMat = new THREE.MeshStandardMaterial({ color: item.color || '#D6CBB9', roughness: 0.95 });
+    let rug;
+    if (item.variant === 'round') {
+      const r = Math.min(w, d) / 2;
+      rug = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 56), rugMat);
+      rug.position.set(0, h / 2, 0);
+      rug.receiveShadow = true;
+    } else if (item.variant === 'oval') {
+      rug = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, h, 56), rugMat);
+      rug.scale.set(w, 1, d);
+      rug.position.set(0, h / 2, 0);
+      rug.receiveShadow = true;
+    } else {
+      rug = buildBox(THREE, w, h, d, rugMat, 0, h / 2, 0);
+    }
     rug.castShadow = false;
     group.add(rug);
   } else if (item.type === 'desk') {

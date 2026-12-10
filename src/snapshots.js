@@ -327,7 +327,7 @@ export function renderSnapshotsUI(onApplied = state._snapshotOnApply) {
   }
 
   if (!visible.length) {
-    listEl.innerHTML = '<p class="muted-note" style="margin:6px 0;">No snapshots saved yet. Enter your name and a version label above to save the current room option.</p>';
+    listEl.innerHTML = '<p class="muted-note" style="margin:6px 0;">No proposals saved yet.</p>';
     return;
   }
 

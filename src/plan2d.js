@@ -75,11 +75,28 @@ function drawFurniture2D(parent, item, selected, portrait = false) {
   const sw = selected ? 2.2 : 1.2;
 
   if (item.type === 'rug') {
-    svgEl('rect', {
-      x: x0, y: y0, width: pw, height: pd, rx: 4,
-      fill: item.color || '#D6CBB9', 'fill-opacity': 0.45,
-      stroke: selected ? '#1d4ed8' : '#a89f91', 'stroke-width': sw, 'stroke-dasharray': '5,3'
-    }, inner);
+    const rugFill = item.color || '#D6CBB9';
+    const rugStroke = selected ? '#1d4ed8' : '#a89f91';
+    if (item.variant === 'round') {
+      const r = Math.min(pw, pd) / 2;
+      svgEl('circle', {
+        cx, cy, r,
+        fill: rugFill, 'fill-opacity': 0.45,
+        stroke: rugStroke, 'stroke-width': sw, 'stroke-dasharray': '5,3'
+      }, inner);
+    } else if (item.variant === 'oval') {
+      svgEl('ellipse', {
+        cx, cy, rx: pw / 2, ry: pd / 2,
+        fill: rugFill, 'fill-opacity': 0.45,
+        stroke: rugStroke, 'stroke-width': sw, 'stroke-dasharray': '5,3'
+      }, inner);
+    } else {
+      svgEl('rect', {
+        x: x0, y: y0, width: pw, height: pd, rx: 4,
+        fill: rugFill, 'fill-opacity': 0.45,
+        stroke: rugStroke, 'stroke-width': sw, 'stroke-dasharray': '5,3'
+      }, inner);
+    }
   } else if (item.type === 'plant') {
     const r = Math.min(pw, pd) / 2;
     svgEl('circle', { cx, cy, r, fill: '#dce8dc', stroke: '#3d6b5e', 'stroke-width': sw }, inner);
