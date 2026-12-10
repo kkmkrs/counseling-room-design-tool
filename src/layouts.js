@@ -12,9 +12,10 @@ export function applyDeskArrangement(mode) {
   const compact = frontLen < 4.2;
 
   const desks = preset.furniture.filter((f) => f.type === 'desk');
-  const chairs = preset.furniture.filter(
-    (f) => (f.type === 'modular-chair' || f.type === 'office-chair' || f.type === 'guest-chair') && f.x < frontLen + 0.2
-  );
+  let chairs = preset.furniture.filter((f) => f.type === 'modular-chair' && f.x < frontLen + 0.2);
+  if (!chairs.length) {
+    chairs = preset.furniture.filter((f) => f.type === 'office-chair' && f.x < frontLen + 0.2);
+  }
   const w = compact ? 1.18 : 1.4;
   const d = compact ? 0.65 : 0.7;
   const cw = compact ? 0.52 : 0.54;

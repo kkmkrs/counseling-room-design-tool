@@ -33,6 +33,9 @@ async function initViewer3D() {
       onSelect: (kind, id) => {
         selectItem(kind, id);
         switchTab('inspector');
+      },
+      onCameraInteract: () => {
+        document.querySelectorAll('#cam-presets button').forEach((b) => b.classList.remove('active'));
       }
     });
     state.viewer3d.sync({
@@ -63,7 +66,7 @@ async function init() {
   try {
     await loadConfig();
     await loadSnapshots();
-    await handleShareHash(true);
+    const openedShare = await handleShareHash(true);
 
     let savedTheme = 'dark';
     try {
@@ -87,7 +90,7 @@ async function init() {
     updateHistoryButtons();
     setTheme(savedTheme);
     setStage('design');
-    initTutorial();
+    if (!openedShare) initTutorial();
 
     window.addEventListener('hashchange', () => {
       handleShareHash(false);

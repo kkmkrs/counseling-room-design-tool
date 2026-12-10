@@ -4,15 +4,24 @@ import {
   WALL_FEATURE_VARIANTS,
   CHAIR_VARIANTS,
   FURNITURE_COLOR_SWATCHES,
-  THEME_STORAGE_KEY
+  THEME_STORAGE_KEY,
+  PROPOSAL_PRESET_ID,
+  SHARED_PRESET_ID
 } from './constants.js';
 import { startTutorial } from './tutorial.js';
-import { $, clamp, round2, escapeHtml, showToast } from './utils.js';
+import { $, clamp, round2, escapeHtml, cloneData, showToast } from './utils.js';
 import { getZoneAreas, getMidColumnX, clampFurnitureToRoom } from './geometry.js';
 import {
   state,
   getActivePreset,
+  getActiveFinishes,
   getModularChairDefaults,
+  isBuiltInPreset,
+  isPresetModified,
+  markPresetModified,
+  markRoomModified,
+  resetActiveTemplate,
+  registerSaveProposalHandler,
   setDirty,
   pushHistory,
   undo,
@@ -32,12 +41,12 @@ import {
 } from './elevations.js';
 import {
   createSnapshot,
+  updateActiveSnapshot,
   exportSnapshots,
   importSnapshots,
   renderSnapshotsUI
 } from './snapshots.js';
 import {
-  SHARED_PRESET_ID,
   buildSharePayloadFromCurrent,
   copyShareUrl
 } from './share.js';
@@ -54,6 +63,11 @@ export function updateAppBanner() {
   if (state.sharedLinkMeta && active && active.id === SHARED_PRESET_ID) {
     const byStr = state.sharedLinkMeta.author ? ` (by ${escapeHtml(state.sharedLinkMeta.author)})` : '';
     banner.innerHTML = `Opened shared layout: <strong>${escapeHtml(state.sharedLinkMeta.name)}</strong>${byStr} — open the <strong>Proposals</strong> tab or <strong>⋯</strong> menu to save it to your browser, or switch templates anytime.`;
+    banner.classList.remove('hidden');
+  } else if (active && active.id === PROPOSAL_PRESET_ID) {
+    const snap = state.snapshots.find((s) => s.id === state.activeSnapshotId);
+    const propName = snap ? snap.name : active.name;
+    banner.innerHTML = `Editing saved proposal: <strong>${escapeHtml(propName)}</strong> — click <strong>Save</strong> to update this proposal, or switch templates anytime without overwriting them.`;
     banner.classList.remove('hidden');
   } else if (!state.hasBackend && state.usingLocalDraft) {
     banner.innerHTML = 'Viewing your <strong>browser-saved draft</strong> on this online link. Use the <strong>⋯</strong> menu to reset or export, or save under <strong>Proposals</strong> to share.';
@@ -74,7 +88,13 @@ export function refreshAll(options = {}) {
     furnitureTransformOnly = null
   } = opts;
 
-  if (dirty) setDirty(true);
+  const activePreset = getActivePreset();
+  if (activePreset && state.config) {
+    state.config.finishes = getActiveFinishes(activePreset);
+  }
+  if (dirty) markPresetModified();
+  else setDirty(state.unsavedPresetIds.size > 0 || state.roomUnsaved);
+
   renderPlanSVG($('plan-svg'), { interactive: true });
   renderElevationsSVG($('elevations-svg'));
   renderScheduleTable($('schedule-table'), { onSelectItem: selectItem, onSwitchTab: switchTab });
@@ -89,7 +109,7 @@ export function refreshAll(options = {}) {
     }
     state.viewer3d.sync({
       config: state.config,
-      preset: getActivePreset(),
+      preset: activePreset,
       showElectrical3D: state.stage === 'engineer' && state.layers.electrical3d,
       groups
     });
@@ -218,13 +238,17 @@ export function setPartitionType(type) {
     p.partition.frosted = true;
   }
   if (!p.partition.x) p.partition.x = colX;
+  if (type === 'none' && (p.electrical || []).some((e) => e.wall === 'partition')) {
+    showToast('Partition-mounted switches remain in Engineer mode so you can relocate or delete them.', 'warn');
+  }
   refreshAll({ inspector: true, dirty: true, groups: { partition: true, pendants: true, electrical: true } });
 }
 
 export function renderSidebarUI() {
   if (!state.config) return;
-  const { room, finishes, presets } = state.config;
+  const { room, presets } = state.config;
   const preset = getActivePreset();
+  const finishes = getActiveFinishes(preset);
 
   $('room-subtitle').textContent = `${room.length.toFixed(2)} m* × ${room.width.toFixed(2)} m × ${room.height.toFixed(2)} m H`;
   const elevHeightNote = $('elev-height-note');
@@ -254,6 +278,10 @@ export function renderSidebarUI() {
     if (p.id === preset.id) opt.selected = true;
     sel.appendChild(opt);
   }
+  const resetTplBtn = $('btn-reset-template');
+  if (resetTplBtn) {
+    resetTplBtn.classList.toggle('hidden', !(isBuiltInPreset(preset.id) && isPresetModified(preset.id)));
+  }
 
   const presetDescEl = $('preset-description');
   if (presetDescEl) presetDescEl.textContent = preset.description || '';
@@ -267,7 +295,7 @@ export function renderSidebarUI() {
     deskLaptopToggle.checked = frontDesks.length > 0 && frontDesks.some((d) => d.showLaptop !== false);
   }
 
-  const activeLiving = preset.counselingSeating || 'one-to-one-angled';
+  const activeLiving = preset.counselingSeating || null;
   document.querySelectorAll('#counseling-seating-palette [data-counseling-seating]').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.counselingSeating === activeLiving);
   });
@@ -314,8 +342,9 @@ export function renderSidebarUI() {
     'art-craft-island': 'Art Island',
     'workshop-6': 'Workshop'
   };
+  const isEmptyRoom = (preset.furniture || []).length === 0;
   const badgeDesk = $('badge-desk-mode');
-  if (badgeDesk) badgeDesk.textContent = deskTitles[preset.deskArrangement] || 'Custom';
+  if (badgeDesk) badgeDesk.textContent = deskTitles[preset.deskArrangement] || (isEmptyRoom ? 'Empty' : 'Custom');
 
   const counselTitles = {
     'one-to-one-angled': '1:1 (120°)',
@@ -327,7 +356,7 @@ export function renderSidebarUI() {
     'creative-play-lounge': 'Open Rug'
   };
   const badgeCounsel = $('badge-counseling-mode');
-  if (badgeCounsel) badgeCounsel.textContent = counselTitles[preset.counselingSeating] || 'Custom';
+  if (badgeCounsel) badgeCounsel.textContent = counselTitles[preset.counselingSeating] || (isEmptyRoom ? 'Empty' : 'Custom');
 
   const partLabels = {
     folding: 'Folding',
@@ -449,8 +478,9 @@ export function renderInspector() {
           <label class="field"><span>Height (m)</span><input id="ins-h" type="number" step="0.02" min="0.01" value="${Number(item.h)}" /></label>
         </div>
         <div class="btn-row" style="margin-top:8px;">
-          <button id="ins-rot-45" class="btn btn-sm" type="button">Rotate +45°</button>
-          <button id="ins-rot-90" class="btn btn-sm" type="button">Rotate +90°</button>
+          <button id="ins-rot-45" class="btn btn-sm" type="button">Rot +45°</button>
+          <button id="ins-rot-90" class="btn btn-sm" type="button">Rot +90°</button>
+          <button id="ins-duplicate" class="btn btn-sm" type="button" title="Duplicate (Ctrl+D)">Duplicate</button>
           <button id="ins-delete" class="btn btn-sm btn-danger" type="button">Delete</button>
         </div>
         ${item.type === 'desk' ? `<label class="checkbox-inline" style="margin-top:8px;"><input id="ins-show-laptop" type="checkbox" ${item.showLaptop !== false ? 'checked' : ''} /> Show Laptop on Desk</label>` : ''}
@@ -523,9 +553,11 @@ export function renderInspector() {
     const bindNum = (id, key) => {
       $(id).addEventListener('change', (e) => {
         pushHistory();
-        const val = Number(e.target.value) || 0;
+        const raw = Number(e.target.value);
+        const val = Number.isFinite(raw) ? raw : 0;
         if (item.type === 'rug' && item.variant === 'round' && (key === 'w' || key === 'd')) {
-          const size = Math.max(0.2, round2(val));
+          const maxDim = Math.min(room.length, room.width);
+          const size = clamp(round2(val), 0.2, maxDim);
           const cx = item.x + item.w / 2;
           const cy = item.y + item.d / 2;
           item.w = size;
@@ -534,7 +566,12 @@ export function renderInspector() {
           item.y = round2(cy - size / 2);
           clampFurnitureToRoom(item, room);
         } else {
-          item[key] = val;
+          if (key === 'w') item.w = clamp(round2(val), 0.1, room.length);
+          else if (key === 'd') item.d = clamp(round2(val), 0.02, room.width);
+          else if (key === 'h') item.h = clamp(round2(val), 0.01, room.height);
+          else if (key === 'rot') item.rot = ((Math.round(val) % 360) + 360) % 360;
+          else item[key] = round2(val);
+          if (key !== 'h') clampFurnitureToRoom(item, room);
         }
         refreshAll({ inspector: true, dirty: true, groups: { furniture: true } });
       });
@@ -555,13 +592,19 @@ export function renderInspector() {
     $('ins-rot-45').addEventListener('click', () => {
       pushHistory();
       item.rot = ((item.rot || 0) + 45) % 360;
+      clampFurnitureToRoom(item, room);
       refreshAll({ inspector: true, dirty: true, furnitureTransformOnly: item });
     });
     $('ins-rot-90').addEventListener('click', () => {
       pushHistory();
       item.rot = ((item.rot || 0) + 90) % 360;
+      clampFurnitureToRoom(item, room);
       refreshAll({ inspector: true, dirty: true, furnitureTransformOnly: item });
     });
+    const dupBtn = $('ins-duplicate');
+    if (dupBtn) {
+      dupBtn.addEventListener('click', () => duplicateSelectedFurniture());
+    }
     $('ins-delete').addEventListener('click', () => {
       pushHistory();
       preset.furniture = preset.furniture.filter((f) => f.id !== item.id);
@@ -772,18 +815,19 @@ export function renderInspector() {
     if (isFree) {
       $('ins-cx').addEventListener('change', (e) => {
         pushHistory();
-        item.x = Number(e.target.value) || 0;
+        item.x = round2(clamp(Number(e.target.value) || 0, 0.15, room.length - 0.15));
         refreshAll({ inspector: true, dirty: true, groups: { electrical: true } });
       });
       $('ins-cy').addEventListener('change', (e) => {
         pushHistory();
-        item.y = Number(e.target.value) || 0;
+        item.y = round2(clamp(Number(e.target.value) || 0, 0.15, room.width - 0.15));
         refreshAll({ inspector: true, dirty: true, groups: { electrical: true } });
       });
     } else {
       $('ins-pos').addEventListener('change', (e) => {
         pushHistory();
-        item.pos = Number(e.target.value) || 0;
+        const maxLen = (item.wall === 'left' || item.wall === 'right' || item.wall === 'partition') ? room.width : room.length;
+        item.pos = round2(clamp(Number(e.target.value) || 0, 0.05, Math.max(0.1, maxLen - 0.05)));
         refreshAll({ inspector: true, dirty: true, groups: { electrical: true } });
       });
     }
@@ -820,7 +864,46 @@ export function renderInspector() {
   }
 }
 
+export function duplicateSelectedFurniture() {
+  const preset = getActivePreset();
+  if (!preset || !state.selected || state.selected.kind !== 'furniture') return false;
+  const orig = (preset.furniture || []).find((f) => f.id === state.selected.id);
+  if (!orig) return false;
+  pushHistory();
+  const copy = cloneData(orig);
+  copy.id = `f-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+  copy.x = round2(copy.x + 0.25);
+  copy.y = round2(copy.y + 0.25);
+  clampFurnitureToRoom(copy, state.config.room);
+  preset.furniture.push(copy);
+  selectItem('furniture', copy.id);
+  refreshAll({ inspector: true, dirty: true, groups: { furniture: true } });
+  return true;
+}
+
+function openProposalsTab() {
+  const shell = document.querySelector('.app-shell');
+  if (shell && shell.classList.contains('sidebar-collapsed')) {
+    shell.classList.remove('sidebar-collapsed');
+    const toggleBtn = $('btn-toggle-sidebar');
+    if (toggleBtn) {
+      toggleBtn.classList.add('active');
+      toggleBtn.setAttribute('aria-expanded', 'true');
+      toggleBtn.title = 'Hide sidebar';
+    }
+    if (state.viewer3d) state.viewer3d.resize();
+  }
+  switchTab('snapshots');
+  const authorInput = $('snap-author');
+  const nameInput = $('snap-name');
+  if (authorInput && !authorInput.value.trim()) authorInput.focus();
+  else if (nameInput) nameInput.focus();
+}
+
 export function bindUIEvents() {
+  registerSaveProposalHandler(() =>
+    updateActiveSnapshot(() => refreshAll({ inspector: true, dirty: false }))
+  );
   document.querySelectorAll('#stage-switcher [data-stage]').forEach((btn) => {
     btn.addEventListener('click', () => setStage(btn.dataset.stage));
   });
@@ -840,11 +923,22 @@ export function bindUIEvents() {
   });
 
   $('preset-select').addEventListener('change', (e) => {
-    pushHistory();
     state.config.activePresetId = e.target.value;
     state.selected = null;
-    refreshAll({ inspector: true, dirty: true });
+    refreshAll({ inspector: true, dirty: false });
   });
+
+  const resetTplBtn = $('btn-reset-template');
+  if (resetTplBtn) {
+    resetTplBtn.addEventListener('click', () => {
+      const preset = getActivePreset();
+      if (!preset) return;
+      if (!confirm(`Reset "${preset.name}" back to its original baseline? Unsaved changes on this template will be lost.`)) return;
+      if (resetActiveTemplate()) {
+        refreshAll({ inspector: true, dirty: false });
+      }
+    });
+  }
 
   document.querySelectorAll('#desk-arrange-palette [data-desk-arrange]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -971,8 +1065,14 @@ export function bindUIEvents() {
   document.querySelectorAll('#wall-swatches .swatch').forEach((btn) => {
     btn.addEventListener('click', () => {
       pushHistory();
-      state.config.finishes.wallColor = btn.dataset.color;
-      refreshAll({ inspector: true, dirty: true, groups: { room: true, partition: true } });
+      const finishes = getActiveFinishes();
+      finishes.wallColor = btn.dataset.color;
+      if (state.viewer3d && state.viewer3d.setWallColor) {
+        state.viewer3d.setWallColor(finishes.wallColor);
+        refreshAll({ inspector: true, dirty: true, groups: {} });
+      } else {
+        refreshAll({ inspector: true, dirty: true, groups: { room: true, partition: true } });
+      }
     });
   });
 
@@ -980,21 +1080,26 @@ export function bindUIEvents() {
   $('wall-color-picker').addEventListener('input', (e) => {
     if (!wallColPushed) { pushHistory(); wallColPushed = true; }
     const col = (e.target.value || '#E8E2D5').toUpperCase();
-    state.config.finishes.wallColor = col;
+    getActiveFinishes().wallColor = col;
     $('wall-color-hex').textContent = col;
     document.querySelectorAll('#wall-swatches .swatch').forEach((btn) => {
       btn.classList.toggle('active', (btn.dataset.color || '').toUpperCase() === col);
     });
-    refreshAll({ inspector: false, dirty: true, groups: { room: true, partition: true } });
+    if (state.viewer3d && state.viewer3d.setWallColor) {
+      state.viewer3d.setWallColor(col);
+      refreshAll({ inspector: false, dirty: true, groups: {} });
+    } else {
+      refreshAll({ inspector: false, dirty: true, groups: { room: true, partition: true } });
+    }
   });
   $('wall-color-picker').addEventListener('change', () => {
     wallColPushed = false;
-    refreshAll({ inspector: true, dirty: true, groups: { room: true, partition: true } });
+    refreshAll({ inspector: true, dirty: true, groups: {} });
   });
 
   $('floor-type').addEventListener('change', (e) => {
     pushHistory();
-    state.config.finishes.floorType = e.target.value;
+    getActiveFinishes().floorType = e.target.value;
     refreshAll({ inspector: true, dirty: true, groups: { room: true } });
   });
 
@@ -1063,6 +1168,22 @@ export function bindUIEvents() {
     });
   });
 
+  const clearFurnBtn = $('btn-clear-furniture');
+  if (clearFurnBtn) {
+    clearFurnBtn.addEventListener('click', () => {
+      const preset = getActivePreset();
+      if (!preset || !preset.furniture || !preset.furniture.length) return;
+      if (!confirm(`Clear all ${preset.furniture.length} furniture items from "${preset.name}"?`)) return;
+      pushHistory();
+      preset.furniture = [];
+      preset.deskArrangement = null;
+      preset.counselingSeating = null;
+      if (state.selected && state.selected.kind === 'furniture') state.selected = null;
+      refreshAll({ inspector: true, dirty: true, groups: { furniture: true } });
+      showToast('Cleared all furniture.', 'info');
+    });
+  }
+
   const bindLayer = (id, key) => {
     $(id).addEventListener('change', (e) => {
       state.layers[key] = e.target.checked;
@@ -1124,6 +1245,7 @@ export function bindUIEvents() {
       col.y = round2(r.width - col.d);
       col.x = round2(clamp(col.x, 0, Math.max(0, r.length - col.w)));
     }
+    markRoomModified();
     refreshAll({ inspector: true, dirty: true });
     showToast('Updated room shell dimensions.', 'success');
   });
@@ -1221,26 +1343,9 @@ export function bindUIEvents() {
     if (redo()) refreshAll({ inspector: true, dirty: true });
   });
 
-  $('btn-quick-snapshot').addEventListener('click', () => {
-    const shell = document.querySelector('.app-shell');
-    if (shell && shell.classList.contains('sidebar-collapsed')) {
-      shell.classList.remove('sidebar-collapsed');
-      const toggleBtn = $('btn-toggle-sidebar');
-      if (toggleBtn) {
-        toggleBtn.classList.add('active');
-        toggleBtn.setAttribute('aria-expanded', 'true');
-        toggleBtn.title = 'Hide sidebar';
-      }
-      if (state.viewer3d) state.viewer3d.resize();
-    }
-    switchTab('snapshots');
-    const authorInput = $('snap-author');
-    const nameInput = $('snap-name');
-    if (authorInput && !authorInput.value.trim()) authorInput.focus();
-    else if (nameInput) nameInput.focus();
-  });
+  $('btn-quick-snapshot').addEventListener('click', openProposalsTab);
 
-  const onSnapshotApplied = () => refreshAll({ inspector: true, dirty: true });
+  const onSnapshotApplied = (opts = {}) => refreshAll({ inspector: true, dirty: opts.dirty !== undefined ? opts.dirty : true });
   $('btn-save-snapshot').addEventListener('click', createSnapshot);
   $('snap-author-filter').addEventListener('change', (e) => {
     state.snapshotAuthorFilter = e.target.value;
@@ -1256,7 +1361,11 @@ export function bindUIEvents() {
     e.target.value = '';
   });
 
-  $('btn-save').addEventListener('click', saveConfig);
+  $('btn-save').addEventListener('click', async () => {
+    await saveConfig({ onOpenProposals: openProposalsTab });
+    renderSidebarUI();
+    updateAppBanner();
+  });
   const shareBtn = $('btn-share-link');
   if (shareBtn) {
     shareBtn.addEventListener('click', () => {
@@ -1298,7 +1407,10 @@ export function bindUIEvents() {
 
     if (mod && e.key.toLowerCase() === 's') {
       e.preventDefault();
-      saveConfig();
+      saveConfig({ onOpenProposals: openProposalsTab }).then(() => {
+        renderSidebarUI();
+        updateAppBanner();
+      });
       return;
     }
 
@@ -1312,6 +1424,12 @@ export function bindUIEvents() {
     }
 
     if (isTyping) return;
+
+    if (mod && e.key.toLowerCase() === 'd' && state.selected && state.selected.kind === 'furniture') {
+      e.preventDefault();
+      duplicateSelectedFurniture();
+      return;
+    }
 
     if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) {
       e.preventDefault();
@@ -1352,6 +1470,7 @@ export function bindUIEvents() {
       e.preventDefault();
       pushHistory();
       item.rot = ((item.rot || 0) + 45) % 360;
+      clampFurnitureToRoom(item, state.config.room);
       refreshAll({ inspector: true, dirty: true, furnitureTransformOnly: item });
     }
   });

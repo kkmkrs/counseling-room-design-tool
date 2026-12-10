@@ -82,4 +82,8 @@ export const THEME_STORAGE_KEY = 'counseling_room_theme_v1';
 export const SNAPSHOT_STORAGE_KEY = 'counseling_room_snapshots_v1';
 export const SNAPSHOT_AUTHOR_KEY = 'counseling_room_author_v1';
 export const LOCAL_CONFIG_STORAGE_KEY = 'counseling_room_config_draft_v1';
+export const LOCAL_DRAFT_STORAGE_KEY = 'counseling_room_draft_v2';
 export const TUTORIAL_SEEN_KEY = 'counseling_room_tour_v1';
+
+export const PROPOSAL_PRESET_ID = 'active-proposal-layout';
+export const SHARED_PRESET_ID = 'shared-link-layout';

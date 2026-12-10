@@ -11,7 +11,8 @@ export function rebuildRoom(THREE, ctx) {
   const { roomGroup, config, preset, textures, sharedMats, currentTheme, windowBounce } = ctx;
   disposeGroup(roomGroup);
 
-  const { room, finishes } = config;
+  const { room } = config;
+  const finishes = (preset && preset.finishes) || config.finishes || {};
   const L = room.length;
   const W = room.width;
   const H = room.height;
@@ -187,7 +188,7 @@ export function rebuildRoom(THREE, ctx) {
     roomGroup.add(buildBox(THREE, b.w, b.drop, b.d, wallMat, b.x + b.w / 2, H - b.drop / 2, b.y + b.d / 2));
   }
 
-  return { windowGlassMatRef: glassMat, nightBackdropMesh };
+  return { windowGlassMatRef: glassMat, nightBackdropMesh, wallMatRef: wallMat, liningMatRef: liningMat };
 }
 
 export function rebuildPartition(THREE, ctx) {
@@ -196,10 +197,11 @@ export function rebuildPartition(THREE, ctx) {
   const foldingPanels = [];
   const part = preset.partition;
   if (!part || part.type === 'none') {
-    return { foldingPanels, foldTarget: 0 };
+    return { foldingPanels, foldTarget: 0, partWallMatRef: null };
   }
 
   const { room } = config;
+  const finishes = (preset && preset.finishes) || config.finishes || {};
   const x = clamp(part.x, 1.5, room.length - 1.5);
   const bottomZ = getColumnFaceY(room, x);
   const topTrackH = 0.05;
@@ -207,7 +209,7 @@ export function rebuildPartition(THREE, ctx) {
   const bulkheadH = Math.max(0, room.height - maxGlassH);
   const railMat = new THREE.MeshStandardMaterial({ color: '#3b4248', roughness: 0.4, metalness: 0.45 });
   const woodFrameMat = new THREE.MeshStandardMaterial({ color: '#a57c52', roughness: 0.65 });
-  const wallMat = new THREE.MeshStandardMaterial({ color: config.finishes.wallColor || '#E8E2D5', roughness: 0.85 });
+  const wallMat = new THREE.MeshStandardMaterial({ color: finishes.wallColor || '#E8E2D5', roughness: 0.85 });
   const glassMat = part.frosted !== false
     ? new THREE.MeshPhysicalMaterial({
       color: '#edf2f1',
@@ -383,7 +385,7 @@ export function rebuildPartition(THREE, ctx) {
     }
   }
 
-  return { foldingPanels, foldTarget };
+  return { foldingPanels, foldTarget, partWallMatRef: wallMat };
 }
 
 export function rebuildPendants(THREE, ctx) {

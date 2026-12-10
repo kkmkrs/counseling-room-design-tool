@@ -87,8 +87,8 @@
   "presets": [
     {
       "id": "option-a-folding",
-      "name": "Option 1: Job Prep Wall + Window Counseling (Glass Bricks)",
-      "description": "Clear 19×19 cm glass brick wall with acoustic door at 5.06 m. Front 5.06 m pairs wall-aligned coaching desks, TV display & warm entry nook; back 3.55 m is a window-facing counseling trio with layered Akari & table-lamp lighting.",
+      "name": "Option 1: Job Prep Wall + Open Rug Counseling (Folding Wall)",
+      "description": "Frosted bi-fold glass wall at 5.06 m. Front 5.06 m pairs wall-aligned coaching desks, TV display & warm entry nook; back 3.55 m opens onto a sunlit expressive rug & perimeter seating with layered Akari & table-lamp lighting.",
       "deskArrangement": "coaching-wall",
       "counselingSeating": "creative-play-lounge",
       "soundproofing": {
@@ -596,7 +596,12 @@
       ],
       "showPendants": true,
       "pendantStyle": "paper-lantern",
-      "pendantHeight": 2.05
+      "pendantHeight": 2.05,
+      "finishes": {
+        "wallColor": "#F4EFE6",
+        "floorType": "terrazzo",
+        "woodTone": "#B68D65"
+      }
     },
     {
       "id": "option-b-partition",
@@ -1142,12 +1147,17 @@
       ],
       "showPendants": true,
       "pendantStyle": "paper-lantern",
-      "pendantHeight": 1.95
+      "pendantHeight": 1.95,
+      "finishes": {
+        "wallColor": "#F4EFE6",
+        "floorType": "terrazzo",
+        "woodTone": "#B68D65"
+      }
     },
     {
       "id": "option-studio-bricks",
-      "name": "Option 3: Studio Island + Window Counseling (Glass Bricks)",
-      "description": "Clear 19×19 cm glass brick wall with acoustic door at 5.06 m. Front 5.06 m pairs wall-aligned coaching desks, TV display & warm entry nook; back 3.55 m is a window-facing counseling trio with layered Akari & table-lamp lighting.",
+      "name": "Option 3: Studio Island + Window Counseling (Folding Wall)",
+      "description": "Frosted bi-fold glass wall at 5.06 m. Front 5.06 m features a 4-seat art & craft studio island; back 3.55 m is a window-facing counseling trio with layered Akari & table-lamp lighting.",
       "deskArrangement": "art-craft-island",
       "counselingSeating": "window-lounge",
       "soundproofing": {
@@ -1685,7 +1695,12 @@
       ],
       "showPendants": true,
       "pendantStyle": "paper-lantern",
-      "pendantHeight": 2.05
+      "pendantHeight": 2.05,
+      "finishes": {
+        "wallColor": "#F4EFE6",
+        "floorType": "terrazzo",
+        "woodTone": "#B68D65"
+      }
     },
     {
       "id": "option-c-large-counseling",
@@ -2123,7 +2138,12 @@
       ],
       "showPendants": true,
       "pendantStyle": "linen-dome",
-      "pendantHeight": 2.1
+      "pendantHeight": 2.1,
+      "finishes": {
+        "wallColor": "#F4EFE6",
+        "floorType": "terrazzo",
+        "woodTone": "#B68D65"
+      }
     },
     {
       "id": "option-d-existing",
@@ -2136,155 +2156,22 @@
         "windowAcoustic": false
       },
       "partition": {
-        "type": "glass-brick",
+        "type": "none",
         "x": 5.06,
-        "open": false,
-        "frosted": false
+        "open": false
       },
-      "furniture": [
-        {
-          "id": "d-1796866046518-1",
-          "type": "desk",
-          "label": "Workspace Desk 1",
-          "x": 1.42,
-          "y": 0.04,
-          "w": 1.4,
-          "d": 0.7,
-          "h": 0.75,
-          "rot": 0,
-          "color": "#C49A6C",
-          "buyingTip": "Order 2 identical rectangular desks (flat edges, 140 × 70 cm) for modular coaching, L-reception, art studio, or 6-person workshop layouts.",
-          "showLaptop": true
-        },
-        {
-          "id": "d-1796866046518-2",
-          "type": "desk",
-          "label": "Workspace Desk 2",
-          "x": 2.84,
-          "y": 0.04,
-          "w": 1.4,
-          "d": 0.7,
-          "h": 0.75,
-          "rot": 0,
-          "color": "#C49A6C",
-          "buyingTip": "Order 2 identical rectangular desks (flat edges, 140 × 70 cm) for modular coaching, L-reception, art studio, or 6-person workshop layouts.",
-          "showLaptop": true
-        },
-        {
-          "id": "mc-1796866046518-1",
-          "type": "modular-chair",
-          "label": "Modular Chair 1",
-          "x": 1.85,
-          "y": 0.78,
-          "w": 0.54,
-          "d": 0.54,
-          "h": 0.82,
-          "rot": 180,
-          "variant": "scandi-oak",
-          "color": "#6E7F74",
-          "buyingTip": "Scandinavian sculpted bent-oak & upholstered wrap-back chair (~54×54 cm, low 65 cm arms to tuck under 75 cm desks, felt glides)."
-        },
-        {
-          "id": "mc-1796866046518-2",
-          "type": "modular-chair",
-          "label": "Modular Chair 2",
-          "x": 3.27,
-          "y": 0.78,
-          "w": 0.54,
-          "d": 0.54,
-          "h": 0.82,
-          "rot": 180,
-          "variant": "scandi-oak",
-          "color": "#6E7F74",
-          "buyingTip": "Scandinavian sculpted bent-oak & upholstered wrap-back chair (~54×54 cm, low 65 cm arms to tuck under 75 cm desks, felt glides)."
-        },
-        {
-          "id": "mc-1796866046518-3",
-          "type": "modular-chair",
-          "label": "Modular Chair 3",
-          "x": 0.14,
-          "y": 2.02,
-          "w": 0.54,
-          "d": 0.54,
-          "h": 0.82,
-          "rot": 258,
-          "variant": "scandi-oak",
-          "color": "#6E7F74",
-          "buyingTip": "Scandinavian sculpted bent-oak & upholstered wrap-back chair (~54×54 cm, low 65 cm arms to tuck under 75 cm desks, felt glides)."
-        },
-        {
-          "id": "mc-1796866046518-4",
-          "type": "modular-chair",
-          "label": "Modular Chair 4",
-          "x": 1.56,
-          "y": 2.48,
-          "w": 0.54,
-          "d": 0.54,
-          "h": 0.82,
-          "rot": 147,
-          "variant": "scandi-oak",
-          "color": "#6E7F74",
-          "buyingTip": "Scandinavian sculpted bent-oak & upholstered wrap-back chair (~54×54 cm, low 65 cm arms to tuck under 75 cm desks, felt glides)."
-        },
-        {
-          "id": "ct-1796866068313",
-          "type": "coffee-table",
-          "label": "Session Table",
-          "x": 7.56,
-          "y": 1.06,
-          "w": 0.75,
-          "d": 0.75,
-          "h": 0.44,
-          "rot": 0,
-          "color": "#B68D65",
-          "buyingTip": "Round 70–75 cm coffee table with soft edges."
-        },
-        {
-          "id": "arm-1796866068313-1",
-          "type": "armchair",
-          "label": "Therapist Armchair",
-          "x": 7.16,
-          "y": 2.16,
-          "w": 0.76,
-          "d": 0.78,
-          "h": 0.85,
-          "rot": 162,
-          "color": "#6E7F74",
-          "buyingTip": "76 × 78 cm supportive lounge armchair (43–45 cm seat height)."
-        },
-        {
-          "id": "sofa-1796866090495",
-          "type": "sofa",
-          "label": "Client Sofa (2-Seat)",
-          "x": 6.17,
-          "y": 0.07,
-          "w": 1.75,
-          "d": 0.85,
-          "h": 0.82,
-          "rot": 0,
-          "color": "#B8A99A",
-          "buyingTip": "MAX 85 cm depth × 150–175 cm wide; textured bouclé/chenille aids acoustics."
-        },
-        {
-          "id": "counsel-endtable",
-          "type": "coffee-table",
-          "label": "Sofa Side Table",
-          "x": 5.57,
-          "y": 0.14,
-          "w": 0.5,
-          "d": 0.5,
-          "h": 0.48,
-          "rot": 0,
-          "color": "#B68D65",
-          "buyingTip": "Compact 50 cm bedside end table beside client sofa."
-        }
-      ],
+      "furniture": [],
       "electrical": [],
       "showPendants": false,
       "pendantStyle": "linen-dome",
       "pendantHeight": 2.1,
-      "deskArrangement": "coaching-wall",
-      "counselingSeating": "one-to-one-angled"
+      "deskArrangement": null,
+      "counselingSeating": null,
+      "finishes": {
+        "wallColor": "#E8E2D5",
+        "floorType": "terrazzo",
+        "woodTone": "#B68D65"
+      }
     }
   ]
 }

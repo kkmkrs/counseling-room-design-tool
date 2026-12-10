@@ -1,7 +1,8 @@
+import { SHARED_PRESET_ID } from './constants.js';
 import { $, cloneData, showToast } from './utils.js';
-import { state, getActivePreset } from './state.js';
+import { state, getActivePreset, getActiveFinishes } from './state.js';
 
-export const SHARED_PRESET_ID = 'shared-link-layout';
+export { SHARED_PRESET_ID };
 
 export function bytesToBase64Url(bytes) {
   const CHUNK = 0x8000;
@@ -103,25 +104,35 @@ export function buildSharePayloadFromCurrent() {
   if (!preset || !state.config) return null;
   const authorEl = $('snap-author');
   const author = authorEl ? authorEl.value.trim() : '';
+  const data = {
+    description: preset.description || '',
+    partition: cloneData(preset.partition),
+    furniture: compactFurnitureForShare(preset.furniture),
+    electrical: cloneData(preset.electrical || []),
+    soundproofing: cloneData(preset.soundproofing || {}),
+    deskArrangement: preset.deskArrangement || null,
+    counselingSeating: preset.counselingSeating || null,
+    showPendants: preset.showPendants !== false,
+    pendantStyle: preset.pendantStyle || 'linen-dome',
+    pendantHeight: preset.pendantHeight ?? 2.10,
+    finishes: cloneData(getActiveFinishes(preset))
+  };
+  if (state.roomModified && state.config.room) {
+    data.room = {
+      length: state.config.room.length,
+      width: state.config.room.width,
+      height: state.config.room.height,
+      door: cloneData(state.config.room.door),
+      window: cloneData(state.config.room.window)
+    };
+  }
   return {
     v: 1,
     name: preset.name || 'Shared Layout',
     author,
     notes: '',
     basePresetId: preset.id,
-    data: {
-      description: preset.description || '',
-      partition: cloneData(preset.partition),
-      furniture: compactFurnitureForShare(preset.furniture),
-      electrical: cloneData(preset.electrical || []),
-      soundproofing: cloneData(preset.soundproofing || {}),
-      deskArrangement: preset.deskArrangement || 'custom',
-      counselingSeating: preset.counselingSeating || 'custom',
-      showPendants: preset.showPendants !== false,
-      pendantStyle: preset.pendantStyle || 'linen-dome',
-      pendantHeight: preset.pendantHeight ?? 2.10,
-      finishes: cloneData(state.config.finishes || {})
-    }
+    data
   };
 }
 
@@ -207,6 +218,11 @@ export function applySharedPayload(payload) {
   const d = cloneData(payload.data);
   const labelName = payload.name || 'Shared Layout';
   const suffix = payload.author ? `Shared by ${payload.author}` : 'Shared Link';
+  const presetFinishes = cloneData(
+    d.finishes && Object.keys(d.finishes).length
+      ? d.finishes
+      : (state.config.finishes || { wallColor: '#E8E2D5', floorType: 'terrazzo', woodTone: '#B68D65' })
+  );
   const sharedPreset = {
     id: SHARED_PRESET_ID,
     name: `${labelName} (${suffix})`,
@@ -215,22 +231,28 @@ export function applySharedPayload(payload) {
     furniture: d.furniture || [],
     electrical: d.electrical || [],
     soundproofing: d.soundproofing || {},
-    deskArrangement: d.deskArrangement || 'custom',
-    counselingSeating: d.counselingSeating || 'custom',
+    deskArrangement: d.deskArrangement || null,
+    counselingSeating: d.counselingSeating || null,
     showPendants: d.showPendants !== undefined ? d.showPendants : true,
     pendantStyle: d.pendantStyle || 'linen-dome',
-    pendantHeight: d.pendantHeight ?? 2.10
+    pendantHeight: d.pendantHeight ?? 2.10,
+    finishes: presetFinishes
   };
+
+  if (d.room && typeof d.room === 'object' && state.config.room) {
+    const r = state.config.room;
+    if (d.room.length) r.length = d.room.length;
+    if (d.room.width) r.width = d.room.width;
+    if (d.room.height) r.height = d.room.height;
+    if (d.room.door) r.door = d.room.door;
+    if (d.room.window) r.window = d.room.window;
+  }
 
   const existingIdx = state.config.presets.findIndex((p) => p.id === SHARED_PRESET_ID);
   if (existingIdx >= 0) {
     state.config.presets[existingIdx] = sharedPreset;
   } else {
     state.config.presets.push(sharedPreset);
-  }
-
-  if (d.finishes && Object.keys(d.finishes).length) {
-    state.config.finishes = { ...(state.config.finishes || {}), ...d.finishes };
   }
 
   state.config.activePresetId = SHARED_PRESET_ID;

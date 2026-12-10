@@ -1,7 +1,7 @@
 import { ELEC_CATALOG } from './constants.js';
 import { $, clamp, escapeHtml, svgEl } from './utils.js';
 import { getColumnFaceY } from './geometry.js';
-import { state, getActivePreset } from './state.js';
+import { state, getActivePreset, getActiveFinishes } from './state.js';
 import { renderPlanSVG } from './plan2d.js';
 
 export function renderElevationsSVG(svgTarget) {
@@ -56,7 +56,7 @@ export function renderElevationsSVG(svgTarget) {
 
     svgEl('rect', {
       x: w.x, y: w.y, width: w.len * S, height: H * S,
-      fill: w.id === 'partition' ? '#eef4f7' : (state.config.finishes.wallColor || '#E8E2D5'),
+      fill: w.id === 'partition' ? '#eef4f7' : (getActiveFinishes(preset).wallColor || '#E8E2D5'),
       stroke: '#1f2937', 'stroke-width': 2
     }, g);
 
@@ -202,12 +202,16 @@ export function renderScheduleTable(tableEl, { onSelectItem, onSwitchTab } = {})
     const affCm = Math.round((item.heightAff ?? 0.3) * 100);
     const statusCls = item.status === 'existing' ? 'badge-existing' : 'badge-new';
     const statusLbl = item.status === 'existing' ? 'existing' : 'new';
+    const orphanedPart = item.wall === 'partition' && (!preset.partition || preset.partition.type === 'none');
+    const wallDisplay = orphanedPart
+      ? '<span style="color:#d97706;font-weight:700;">PARTITION (NO DIVIDER)</span>'
+      : escapeHtml(item.wall.toUpperCase());
 
     tr.innerHTML = `
       <td><strong>${escapeHtml(item.code)}</strong></td>
       <td>${escapeHtml(meta.label)}</td>
       <td><span class="badge ${statusCls}">${statusLbl}</span></td>
-      <td>${escapeHtml(item.wall.toUpperCase())}</td>
+      <td>${wallDisplay}</td>
       <td>${escapeHtml(posStr)}</td>
       <td>${affCm} cm</td>
       <td>${escapeHtml(item.circuit || '—')}</td>

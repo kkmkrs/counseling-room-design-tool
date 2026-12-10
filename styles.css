@@ -679,6 +679,13 @@ body[data-stage="engineer"] .design-only-inline {
   color: var(--muted);
 }
 
+.template-field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .template-field select {
   width: 100%;
   padding: 6px 8px;

@@ -11,7 +11,7 @@ import {
 import { buildFurnitureMesh } from './furniture.js';
 import { rebuildRoom, rebuildPartition, rebuildPendants, rebuildElectrical } from './room.js';
 
-export function createViewer3D(THREE, OrbitControls, container, { onSelect, Reflector } = {}) {
+export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCameraInteract, Reflector } = {}) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(document.body.dataset.theme === 'dark' ? '#081313' : '#e6efec');
 
@@ -34,6 +34,10 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, Refl
   controls.dampingFactor = 0.07;
   controls.target.set(4.1, 0.5, 2.0);
   controls.maxPolarAngle = Math.PI * 0.62;
+  controls.addEventListener('start', () => {
+    camAnim = null;
+    if (onCameraInteract) onCameraInteract();
+  });
 
   const hemi = new THREE.HemisphereLight('#f5efe6', '#a89f92', 0.28);
   scene.add(hemi);
@@ -88,12 +92,16 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, Refl
   let pendantCoords = { frontX: 2.5, backX: 6.7, y: 2.12, z: 1.61 };
   let windowGlassMatRef = null;
   let nightBackdropMesh = null;
+  let wallMatRef = null;
+  let liningMatRef = null;
+  let partWallMatRef = null;
   let floorLampItems = [];
   let activeMirrors = [];
 
   let foldingPanels = [];
   let foldTarget = 0;
   let foldCurrent = 0;
+  let lastPresetId = null;
   let camAnim = null;
   let fovTarget = 74;
 
@@ -335,17 +343,24 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, Refl
   return {
     sync({ config, preset, showElectrical3D, groups = null }) {
       const rebuildAll = !groups;
+      const presetChanged = Boolean(preset && preset.id !== lastPresetId);
+      if (preset) lastPresetId = preset.id;
+
       if (rebuildAll || groups.room) {
         const res = rebuildRoom(THREE, {
           roomGroup, config, preset, textures, sharedMats, currentTheme, windowBounce
         });
         windowGlassMatRef = res.windowGlassMatRef;
         nightBackdropMesh = res.nightBackdropMesh;
+        wallMatRef = res.wallMatRef;
+        liningMatRef = res.liningMatRef;
       }
       if (rebuildAll || groups.partition) {
         const pRes = rebuildPartition(THREE, { partGroup, config, preset, textures });
         foldingPanels = pRes.foldingPanels;
         foldTarget = pRes.foldTarget;
+        partWallMatRef = pRes.partWallMatRef;
+        if (presetChanged) foldCurrent = foldTarget;
         applyFoldingState(foldCurrent);
       }
       if (rebuildAll || groups.furniture) {
@@ -360,6 +375,12 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, Refl
         pendantCoords = pendRes.pendantCoords;
       }
       applyLighting();
+    },
+    setWallColor(hex) {
+      const col = hex || '#E8E2D5';
+      if (wallMatRef) wallMatRef.color.set(col);
+      if (liningMatRef) liningMatRef.color.set(col);
+      if (partWallMatRef) partWallMatRef.color.set(col);
     },
     updateFurnitureTransform,
     setCameraPreset,

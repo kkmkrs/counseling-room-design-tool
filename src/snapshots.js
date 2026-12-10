@@ -1,6 +1,6 @@
-import { SNAPSHOT_STORAGE_KEY, SNAPSHOT_AUTHOR_KEY } from './constants.js';
+import { SNAPSHOT_STORAGE_KEY, SNAPSHOT_AUTHOR_KEY, PROPOSAL_PRESET_ID } from './constants.js';
 import { $, cloneData, escapeHtml, downloadTextFile, showToast } from './utils.js';
-import { state, getActivePreset, pushHistory } from './state.js';
+import { state, getActivePreset, getActiveFinishes, setDirty, pushHistory } from './state.js';
 import { buildSharePayloadFromSnapshot, copyShareUrl } from './share.js';
 
 function authorColor(name) {
@@ -157,7 +157,7 @@ export async function createSnapshot() {
       showPendants: preset.showPendants !== false,
       pendantStyle: preset.pendantStyle || 'linen-dome',
       pendantHeight: preset.pendantHeight ?? 2.10,
-      finishes: cloneData(state.config.finishes || {})
+      finishes: cloneData(getActiveFinishes(preset))
     }
   };
 
@@ -189,54 +189,86 @@ export async function createSnapshot() {
   }
 }
 
-export function applySnapshot(snapId, asCopy = false, onApplied = null) {
+export async function updateActiveSnapshot(onUpdated = state._snapshotOnApply) {
+  const snap = state.snapshots.find((s) => s.id === state.activeSnapshotId);
+  const preset = getActivePreset();
+  if (!snap || !preset || !state.config) return false;
+
+  snap.updatedAt = new Date().toISOString();
+  snap.summary = {
+    furnitureCount: (preset.furniture || []).length,
+    electricalCount: (preset.electrical || []).length,
+    deskArrangement: preset.deskArrangement || null,
+    counselingSeating: preset.counselingSeating || null,
+    partitionType: preset.partition?.type || 'none'
+  };
+  snap.data = {
+    description: preset.description || '',
+    partition: cloneData(preset.partition),
+    furniture: cloneData(preset.furniture || []),
+    electrical: cloneData(preset.electrical || []),
+    soundproofing: cloneData(preset.soundproofing || {}),
+    deskArrangement: preset.deskArrangement || 'custom',
+    counselingSeating: preset.counselingSeating || 'custom',
+    showPendants: preset.showPendants !== false,
+    pendantStyle: preset.pendantStyle || 'linen-dome',
+    pendantHeight: preset.pendantHeight ?? 2.10,
+    finishes: cloneData(getActiveFinishes(preset))
+  };
+
+  const serverOk = await persistSnapshots();
+  state.unsavedPresetIds.delete(PROPOSAL_PRESET_ID);
+  state.modifiedPresetIds.delete(PROPOSAL_PRESET_ID);
+  setDirty(state.unsavedPresetIds.size > 0 || state.roomUnsaved);
+  renderSnapshotsUI(onUpdated);
+  if (serverOk) {
+    showToast(`Updated proposal "${snap.name}"`, 'success');
+  } else {
+    showToast(`Updated "${snap.name}" in browser storage.`, 'success');
+  }
+  return true;
+}
+
+export function applySnapshot(snapId, onApplied = null) {
   const snap = state.snapshots.find((s) => s.id === snapId);
   if (!snap || !snap.data || !state.config) return;
 
   pushHistory();
   const d = cloneData(snap.data);
-  if (asCopy) {
-    const newId = `snap-layout-${Date.now()}`;
-    const newPreset = {
-      id: newId,
-      name: `${snap.name} (${snap.author})`,
-      description: d.description || `Copied from snapshot "${snap.name}" by ${snap.author}`,
-      partition: d.partition,
-      furniture: d.furniture || [],
-      electrical: d.electrical || [],
-      soundproofing: d.soundproofing || {},
-      deskArrangement: d.deskArrangement || 'custom',
-      counselingSeating: d.counselingSeating || 'custom',
-      showPendants: d.showPendants !== undefined ? d.showPendants : true,
-      pendantStyle: d.pendantStyle || 'linen-dome',
-      pendantHeight: d.pendantHeight ?? 2.10
-    };
-    state.config.presets.push(newPreset);
-    state.config.activePresetId = newId;
+  const baseFinishes = cloneData(
+    d.finishes && Object.keys(d.finishes).length
+      ? d.finishes
+      : (state.config.finishes || { wallColor: '#E8E2D5', floorType: 'terrazzo', woodTone: '#B68D65' })
+  );
+
+  const proposalPreset = {
+    id: PROPOSAL_PRESET_ID,
+    name: `Proposal: ${snap.name} (${snap.author || 'Team'})`,
+    description: d.description || `Proposal "${snap.name}" by ${snap.author || 'Team'}`,
+    partition: d.partition || { type: 'none', x: 5.06 },
+    furniture: d.furniture || [],
+    electrical: d.electrical || [],
+    soundproofing: d.soundproofing || {},
+    deskArrangement: d.deskArrangement || null,
+    counselingSeating: d.counselingSeating || null,
+    showPendants: d.showPendants !== undefined ? d.showPendants : true,
+    pendantStyle: d.pendantStyle || 'linen-dome',
+    pendantHeight: d.pendantHeight ?? 2.10,
+    finishes: baseFinishes
+  };
+
+  const existingIdx = state.config.presets.findIndex((p) => p.id === PROPOSAL_PRESET_ID);
+  if (existingIdx >= 0) {
+    state.config.presets[existingIdx] = proposalPreset;
   } else {
-    const preset = getActivePreset();
-    if (!preset) return;
-    preset.description = d.description || preset.description;
-    if (d.partition) preset.partition = d.partition;
-    preset.furniture = d.furniture || [];
-    preset.electrical = d.electrical || [];
-    preset.soundproofing = d.soundproofing || {};
-    preset.deskArrangement = d.deskArrangement || 'custom';
-    preset.counselingSeating = d.counselingSeating || 'custom';
-    if (d.showPendants !== undefined) preset.showPendants = d.showPendants;
-    if (d.pendantStyle) preset.pendantStyle = d.pendantStyle;
-    if (d.pendantHeight !== undefined) preset.pendantHeight = d.pendantHeight;
+    state.config.presets.push(proposalPreset);
   }
-
-  if (d.finishes) {
-    state.config.finishes = { ...(state.config.finishes || {}), ...d.finishes };
-  }
-
+  state.config.activePresetId = PROPOSAL_PRESET_ID;
   state.activeSnapshotId = snapId;
   state.selected = null;
-  if (onApplied) onApplied();
+  if (onApplied) onApplied({ dirty: false });
   renderSnapshotsUI(onApplied);
-  showToast(`Loaded "${snap.name}"`, 'success');
+  showToast(`Opened proposal "${snap.name}" (templates untouched)`, 'success');
 }
 
 export async function deleteSnapshot(snapId, onApplied = null) {
@@ -331,9 +363,12 @@ export function renderSnapshotsUI(onApplied = state._snapshotOnApply) {
     return;
   }
 
+  const activePreset = getActivePreset();
+  const isEditingProposal = Boolean(activePreset && activePreset.id === PROPOSAL_PRESET_ID);
+
   listEl.innerHTML = visible.map((snap) => {
     const col = authorColor(snap.author);
-    const isActive = snap.id === state.activeSnapshotId;
+    const isActive = snap.id === state.activeSnapshotId && isEditingProposal;
     const sum = snap.summary || {};
     const tags = [
       snap.basePresetName || 'Layout',
@@ -348,12 +383,12 @@ export function renderSnapshotsUI(onApplied = state._snapshotOnApply) {
           <div class="snapshot-title">${escapeHtml(snap.name)}</div>
           <span class="author-pill" style="background:${col.bg};color:${col.fg};">${escapeHtml(snap.author || 'Team')}</span>
         </div>
-        <div class="snapshot-meta">${escapeHtml(formatSnapshotTime(snap.createdAt))}${isActive ? ' • Currently Loaded' : ''}</div>
+        <div class="snapshot-meta">${escapeHtml(formatSnapshotTime(snap.updatedAt || snap.createdAt))}${isActive ? ' • Currently Open' : ''}</div>
         ${snap.notes ? `<div class="snapshot-notes">${escapeHtml(snap.notes)}</div>` : ''}
         <div class="snapshot-tags">${tags.map((t) => `<span class="snapshot-tag">${escapeHtml(t)}</span>`).join('')}</div>
         <div class="snapshot-actions">
-          <button type="button" class="btn btn-sm btn-primary" data-snap-action="load" data-snap-id="${escapeHtml(snap.id)}">Load</button>
-          <button type="button" class="btn btn-sm" data-snap-action="copy" data-snap-id="${escapeHtml(snap.id)}" title="Open as a separate layout option in the Layout dropdown">Load as New Layout</button>
+          <button type="button" class="btn btn-sm btn-primary" data-snap-action="load" data-snap-id="${escapeHtml(snap.id)}" title="Open in dedicated Proposal view without overwriting templates">Open</button>
+          ${isActive ? `<button type="button" class="btn btn-sm btn-accent" data-snap-action="update" data-snap-id="${escapeHtml(snap.id)}" title="Save current edits back to this proposal">Update</button>` : ''}
           <button type="button" class="btn btn-sm" data-snap-action="share" data-snap-id="${escapeHtml(snap.id)}" title="Copy a shareable URL that opens this proposal in any browser">Copy Link</button>
           <button type="button" class="btn btn-sm btn-danger" data-snap-action="delete" data-snap-id="${escapeHtml(snap.id)}">Delete</button>
         </div>
@@ -365,8 +400,8 @@ export function renderSnapshotsUI(onApplied = state._snapshotOnApply) {
     btn.addEventListener('click', () => {
       const id = btn.dataset.snapId;
       const action = btn.dataset.snapAction;
-      if (action === 'load') applySnapshot(id, false, onApplied);
-      else if (action === 'copy') applySnapshot(id, true, onApplied);
+      if (action === 'load') applySnapshot(id, onApplied);
+      else if (action === 'update') updateActiveSnapshot(onApplied);
       else if (action === 'share') {
         const snap = state.snapshots.find((s) => s.id === id);
         if (snap) copyShareUrl(buildSharePayloadFromSnapshot(snap), snap.name);

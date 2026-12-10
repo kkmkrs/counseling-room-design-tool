@@ -156,6 +156,7 @@ function onTourKeydown(e) {
   if (activeIndex < 0) return;
   if (e.key === 'Escape') {
     e.preventDefault();
+    e.stopImmediatePropagation();
     closeTutorial();
   } else if (e.key === 'ArrowRight' || e.key === 'Enter') {
     e.preventDefault();

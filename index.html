@@ -165,10 +165,13 @@
   <div class="app-shell no-print">
     <aside class="sidebar">
       <div class="sidebar-header">
-        <label class="template-field" title="Switch layout template">
-          <span>Active Template</span>
+        <div class="template-field" title="Switch layout template">
+          <div class="template-field-head">
+            <span>Active Template</span>
+            <button id="btn-reset-template" class="btn-link hidden" type="button" title="Restore this template to its clean baseline">Reset</button>
+          </div>
           <select id="preset-select"></select>
-        </label>
+        </div>
       </div>
 
       <nav class="tab-bar" role="tablist">
@@ -364,6 +367,7 @@
                 <button type="button" class="chip-btn" data-add-furniture="rug">+ Area Rug</button>
                 <button type="button" class="chip-btn" data-add-furniture="acoustic-panel">+ Wall Feature</button>
               </div>
+              <button type="button" id="btn-clear-furniture" class="btn btn-sm btn-danger" style="margin-top:8px;width:100%;">Clear All Furniture</button>
             </div>
           </details>
         </section>

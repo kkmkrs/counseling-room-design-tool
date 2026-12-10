@@ -8,7 +8,7 @@ import {
   clampFurnitureToRoom, getElectricalWorldPos,
   getSurfaceLampOffset, getPendantCenters
 } from './geometry.js';
-import { state, getActivePreset, captureSnapshotState, pushHistory } from './state.js';
+import { state, getActivePreset, getActiveFinishes, captureSnapshotState, pushHistory } from './state.js';
 
 export function drawDimLine(parent, x1, y1, x2, y2, label, offset = 0, vertical = false, warn = false, portrait = false, dark = false) {
   const g = svgEl('g', { class: 'dim-group' }, parent);
@@ -190,6 +190,7 @@ function drawFurniture2D(parent, item, selected, portrait = false) {
           ? '#bae6fd'
           : (item.color || '#D8CFC2');
     const ph = Math.max(pd, 5);
+    svgEl('rect', { x: x0 - 4, y: y0 - 8, width: pw + 8, height: ph + 16, fill: 'transparent' }, inner);
     svgEl('rect', { x: x0, y: y0, width: pw, height: ph, fill: wFill, stroke, 'stroke-width': 1 }, inner);
     if (wallVar === 'whiteboard') {
       svgEl('line', { x1: x0 + pw * 0.25, y1: y0 + ph, x2: x0 + pw * 0.75, y2: y0 + ph, stroke: '#64748b', 'stroke-width': 2 }, inner);
@@ -238,12 +239,20 @@ function drawFurniture2D(parent, item, selected, portrait = false) {
   }
 
   if (selected) {
-    svgEl('rect', {
-      x: x0 - 3, y: y0 - 3, width: pw + 6, height: pd + 6,
-      fill: 'none', stroke: '#1d4ed8', 'stroke-width': 1.4, 'stroke-dasharray': '4,2',
-      transform: item.rot ? `rotate(${item.rot} ${cx} ${cy})` : undefined,
-      'pointer-events': 'none'
-    }, g);
+    if (item.type === 'rug' && item.variant === 'round') {
+      svgEl('circle', {
+        cx, cy, r: Math.min(pw, pd) / 2 + 3,
+        fill: 'none', stroke: '#1d4ed8', 'stroke-width': 1.4, 'stroke-dasharray': '4,2',
+        'pointer-events': 'none'
+      }, g);
+    } else {
+      svgEl('rect', {
+        x: x0 - 3, y: y0 - 3, width: pw + 6, height: pd + 6,
+        fill: 'none', stroke: '#1d4ed8', 'stroke-width': 1.4, 'stroke-dasharray': '4,2',
+        transform: item.rot ? `rotate(${item.rot} ${cx} ${cy})` : undefined,
+        'pointer-events': 'none'
+      }, g);
+    }
   }
 }
 
@@ -265,6 +274,9 @@ function drawElectricalSymbol2D(parent, item, room, partition, selected, portrai
 
   if (selected) {
     svgEl('circle', { cx, cy, r: 14, fill: 'rgba(29,78,216,0.12)', stroke: '#1d4ed8', 'stroke-width': 1.8 }, g);
+  }
+  if (item.wall === 'partition' && (!partition || partition.type === 'none')) {
+    svgEl('circle', { cx, cy, r: 13, fill: 'rgba(245,158,11,0.14)', stroke: '#f59e0b', 'stroke-width': 1.4, 'stroke-dasharray': '3,2' }, g);
   }
 
   const isFree = item.wall === 'ceiling';
@@ -417,8 +429,9 @@ export function renderPlanSVG(svgTarget, options = {}) {
     portrait = state.planPortrait
   } = options;
   if (!svgTarget || !state.config) return;
-  const { room, finishes } = state.config;
+  const { room } = state.config;
   const preset = getActivePreset();
+  const finishes = getActiveFinishes(preset);
   const L = room.length;
   const W = room.width;
   const landW = ML + px(L) + MR;
