@@ -17,8 +17,8 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, Refl
 
   const width = container.clientWidth || 600;
   const height = container.clientHeight || 480;
-  const camera = new THREE.PerspectiveCamera(55, width / height, 0.05, 60);
-  camera.position.set(3.9, 9.2, 5.4);
+  const camera = new THREE.PerspectiveCamera(74, width / height, 0.05, 60);
+  camera.position.set(0.15, 8.1, -0.25);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -32,7 +32,7 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, Refl
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.07;
-  controls.target.set(4.3, 0.3, 1.6);
+  controls.target.set(4.1, 0.5, 2.0);
   controls.maxPolarAngle = Math.PI * 0.62;
 
   const hemi = new THREE.HemisphereLight('#f5efe6', '#a89f92', 0.28);
@@ -95,7 +95,7 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, Refl
   let foldTarget = 0;
   let foldCurrent = 0;
   let camAnim = null;
-  let fovTarget = 55;
+  let fovTarget = 74;
 
   function applyLighting() {
     const isNight = currentTheme === 'dark';
@@ -269,7 +269,7 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, Refl
 
   function setCameraPreset(name) {
     const presets = {
-      overview: { pos: [3.9, 9.2, 5.4], target: [4.3, 0.3, 1.6] },
+      overview: { pos: [0.15, 8.1, -0.25], target: [4.1, 0.5, 2.0] },
       door: { pos: [0.55, 1.6, 0.95], target: [6.4, 1.05, 1.6] },
       counseling: { pos: [5.35, 1.55, 2.45], target: [7.15, 0.85, 1.25] },
       workspace: { pos: [4.55, 1.65, 2.45], target: [1.85, 0.8, 1.05] },
@@ -287,7 +287,7 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, Refl
   }
 
   function setLensFov(fov) {
-    fovTarget = clamp(Number(fov) || 55, 40, 100);
+    fovTarget = clamp(Number(fov) || 74, 40, 100);
   }
 
   function setTheme(theme) {
