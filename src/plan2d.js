@@ -422,7 +422,7 @@ export function renderPlanSVG(svgTarget, options = {}) {
 
   const dark = interactive && state.theme === 'dark';
 
-  svgEl('rect', { x: 0, y: 0, width: viewW, height: viewH, fill: dark ? '#171b1f' : '#fcfbf8' }, svgTarget);
+  svgEl('rect', { x: 0, y: 0, width: viewW, height: viewH, fill: dark ? '#0b1818' : '#fafdfc' }, svgTarget);
 
   const world = svgEl('g', {
     id: interactive ? 'plan-world' : 'print-plan-world',

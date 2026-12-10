@@ -13,7 +13,7 @@ import { rebuildRoom, rebuildPartition, rebuildPendants, rebuildElectrical } fro
 
 export function createViewer3D(THREE, OrbitControls, container, { onSelect, Reflector } = {}) {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(document.body.dataset.theme === 'dark' ? '#181c20' : '#eae5dc');
+  scene.background = new THREE.Color(document.body.dataset.theme === 'dark' ? '#081313' : '#e6efec');
 
   const width = container.clientWidth || 600;
   const height = container.clientHeight || 480;
@@ -99,7 +99,7 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, Refl
 
   function applyLighting() {
     const isNight = currentTheme === 'dark';
-    scene.background = new THREE.Color(isNight ? '#0c1017' : '#eae5dc');
+    scene.background = new THREE.Color(isNight ? '#081313' : '#e6efec');
 
     if (isNight) {
       hemi.color.set('#1c263b');

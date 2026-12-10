@@ -79,18 +79,18 @@
     ]
   },
   "finishes": {
-    "wallColor": "#E5CCD2",
+    "wallColor": "#F4EFE6",
     "floorType": "terrazzo",
     "woodTone": "#B68D65"
   },
-  "activePresetId": "option-studio-bricks",
+  "activePresetId": "option-a-folding",
   "presets": [
     {
       "id": "option-a-folding",
       "name": "Option 1: Job Prep Wall + Window Counseling (Glass Bricks)",
       "description": "Clear 19×19 cm glass brick wall with acoustic door at 5.06 m. Front 5.06 m pairs wall-aligned coaching desks, TV display & warm entry nook; back 3.55 m is a window-facing counseling trio with layered Akari & table-lamp lighting.",
       "deskArrangement": "coaching-wall",
-      "counselingSeating": "window-lounge",
+      "counselingSeating": "creative-play-lounge",
       "soundproofing": {
         "walls": [
           "left"
@@ -100,12 +100,12 @@
         "windowAcoustic": true
       },
       "partition": {
-        "type": "glass-brick",
+        "type": "folding",
         "x": 5.06,
         "open": false,
         "doorY": 0.25,
         "doorWidth": 0.85,
-        "frosted": false
+        "frosted": true
       },
       "furniture": [
         {
@@ -343,44 +343,15 @@
           "buyingTip": "210 × 230 cm thick low-pile wool/cotton rug + felt pad — absorbs footstep & speech echo."
         },
         {
-          "id": "a-endtable",
-          "type": "coffee-table",
-          "label": "Coffee / Side Table",
-          "x": 6.7,
-          "y": 0.16,
-          "w": 0.5,
-          "d": 0.5,
-          "h": 0.48,
-          "rot": 0,
-          "color": "#B68D65",
-          "buyingTip": "Compact 50 cm bedside end table beside client sofa.",
-          "tableLamps": [
-            "center"
-          ]
-        },
-        {
-          "id": "a-sofa",
-          "type": "sofa",
-          "label": "Client Sofa (2-Seat)",
-          "x": 4.98,
-          "y": 1.44,
-          "w": 1.5,
-          "d": 0.85,
-          "h": 0.82,
-          "rot": 263,
-          "color": "#B8A99A",
-          "buyingTip": "MAX 85 cm depth × 175 cm wide; textured bouclé/chenille aids acoustics."
-        },
-        {
           "id": "a-therapist",
           "type": "armchair",
           "label": "Therapist Armchair",
-          "x": 7.5,
-          "y": 2.02,
+          "x": 6.96,
+          "y": 2.22,
           "w": 0.76,
           "d": 0.78,
           "h": 0.85,
-          "rot": 155,
+          "rot": 145,
           "color": "#6E7F74",
           "buyingTip": "76 × 78 cm supportive lounge armchair (43–45 cm seat height)."
         },
@@ -390,7 +361,7 @@
           "label": "Counseling Bookcase & Storage",
           "x": 5.3,
           "y": 2.82,
-          "w": 1.32,
+          "w": 0.9,
           "d": 0.36,
           "h": 1.95,
           "rot": 180,
@@ -401,10 +372,10 @@
           "id": "a-ctable",
           "type": "coffee-table",
           "label": "Session Table",
-          "x": 6.56,
-          "y": 1.28,
-          "w": 0.75,
-          "d": 0.75,
+          "x": 5.34,
+          "y": 1.3,
+          "w": 0.7,
+          "d": 0.7,
           "h": 0.44,
           "rot": 0,
           "color": "#B68D65",
@@ -414,8 +385,8 @@
           "id": "a-lamp",
           "type": "floor-lamp",
           "label": "Warm Floor Lamp",
-          "x": 6.94,
-          "y": 2.74,
+          "x": 7.98,
+          "y": 0.16,
           "w": 0.38,
           "d": 0.38,
           "h": 1.62,
@@ -427,8 +398,8 @@
           "id": "a-plant2",
           "type": "plant",
           "label": "Window Plant",
-          "x": 8.14,
-          "y": 1.3,
+          "x": 7.96,
+          "y": 2.66,
           "w": 0.42,
           "d": 0.42,
           "h": 1.35,
@@ -437,17 +408,17 @@
           "buyingTip": "Medium-light indoor plant near acoustic window."
         },
         {
-          "id": "arm-1796864370353-2",
-          "type": "armchair",
-          "label": "Counseling Armchair 2",
-          "x": 7.45,
-          "y": 0.32,
-          "w": 0.76,
-          "d": 0.78,
-          "h": 0.85,
-          "rot": 25,
-          "color": "#6E7F74",
-          "buyingTip": "76 × 78 cm supportive lounge armchair (43–45 cm seat height)."
+          "id": "sofa-1796867277933",
+          "type": "sofa",
+          "label": "Client Sofa (2-Seat)",
+          "x": 6.05,
+          "y": 0.08,
+          "w": 1.75,
+          "d": 0.85,
+          "h": 0.82,
+          "rot": 0,
+          "color": "#B8A99A",
+          "buyingTip": "MAX 85 cm depth × 150–175 cm wide; textured bouclé/chenille aids acoustics."
         }
       ],
       "electrical": [
@@ -700,7 +671,10 @@
           "h": 0.85,
           "rot": 0,
           "color": "#C49A6C",
-          "buyingTip": "Slim tea & welcome station along top corridor wall."
+          "buyingTip": "Slim tea & welcome station along top corridor wall.",
+          "tableLamps": [
+            "center"
+          ]
         },
         {
           "id": "b-front-rug",
@@ -792,7 +766,10 @@
           "rot": 0,
           "color": "#C49A6C",
           "buyingTip": "L-reception return wing; leaves 71 cm staff walk-in gap to partition.",
-          "showLaptop": false
+          "showLaptop": false,
+          "tableLamps": [
+            "back-right"
+          ]
         },
         {
           "id": "b-desk2",
@@ -1170,8 +1147,8 @@
       "id": "option-studio-bricks",
       "name": "Option 3: Studio Island + Window Counseling (Glass Bricks)",
       "description": "Clear 19×19 cm glass brick wall with acoustic door at 5.06 m. Front 5.06 m pairs wall-aligned coaching desks, TV display & warm entry nook; back 3.55 m is a window-facing counseling trio with layered Akari & table-lamp lighting.",
-      "deskArrangement": "coaching-wall",
-      "counselingSeating": "creative-play-lounge",
+      "deskArrangement": "art-craft-island",
+      "counselingSeating": "window-lounge",
       "soundproofing": {
         "walls": [
           "left"
@@ -1219,10 +1196,10 @@
           "id": "a-front-rug",
           "type": "rug",
           "label": "Area Rug",
-          "x": 1.26,
-          "y": 0.18,
+          "x": 1.51,
+          "y": 0.43,
           "w": 3.04,
-          "d": 1.84,
+          "d": 2.06,
           "h": 0.015,
           "rot": 0,
           "color": "#D6CBB9",
@@ -1232,43 +1209,40 @@
           "id": "a-desk1",
           "type": "desk",
           "label": "Workspace Desk 1",
-          "x": 1.42,
-          "y": 0.04,
+          "x": 2.34,
+          "y": 0.74,
           "w": 1.4,
           "d": 0.7,
           "h": 0.75,
-          "rot": 0,
+          "rot": 180,
           "color": "#C49A6C",
           "buyingTip": "Order 2 identical 140×70 cm rectangular desks for flexible wall, L-reception, or island layouts.",
-          "showLaptop": true
+          "showLaptop": false
         },
         {
           "id": "a-desk2",
           "type": "desk",
           "label": "Workspace Desk 2",
-          "x": 2.84,
-          "y": 0.04,
+          "x": 2.34,
+          "y": 1.44,
           "w": 1.4,
           "d": 0.7,
           "h": 0.75,
           "rot": 0,
           "color": "#C49A6C",
           "buyingTip": "Matches Desk 1 (140×70 cm); add under-desk cable tray & lockable glides.",
-          "showLaptop": true,
-          "tableLamps": [
-            "back-right"
-          ]
+          "showLaptop": false
         },
         {
           "id": "a-mchair3",
           "type": "modular-chair",
           "label": "Modular Chair 3",
-          "x": 1.85,
-          "y": 0.78,
+          "x": 1.74,
+          "y": 0.81,
           "w": 0.54,
           "d": 0.54,
           "h": 0.82,
-          "rot": 180,
+          "rot": 270,
           "color": "#6E7F74",
           "buyingTip": "Scandinavian sculpted bent-oak & upholstered wrap-back chair (~54×54 cm, low 65 cm arms to tuck under 75 cm desks, felt glides)."
         },
@@ -1276,12 +1250,12 @@
           "id": "a-mchair4",
           "type": "modular-chair",
           "label": "Modular Chair 4",
-          "x": 3.27,
-          "y": 0.78,
+          "x": 1.74,
+          "y": 1.51,
           "w": 0.54,
           "d": 0.54,
           "h": 0.82,
-          "rot": 180,
+          "rot": 270,
           "color": "#6E7F74",
           "buyingTip": "Scandinavian sculpted bent-oak & upholstered wrap-back chair (~54×54 cm, low 65 cm arms to tuck under 75 cm desks, felt glides)."
         },
@@ -1289,8 +1263,8 @@
           "id": "a-sidetable",
           "type": "coffee-table",
           "label": "Side Table",
-          "x": 0.08,
-          "y": 1.48,
+          "x": 3.74,
+          "y": 2.72,
           "w": 0.45,
           "d": 0.45,
           "h": 0.5,
@@ -1302,12 +1276,12 @@
           "id": "a-mchair1",
           "type": "modular-chair",
           "label": "Modular Chair 1",
-          "x": 0.14,
-          "y": 2.02,
+          "x": 3.8,
+          "y": 0.81,
           "w": 0.54,
           "d": 0.54,
           "h": 0.82,
-          "rot": 258,
+          "rot": 90,
           "color": "#6E7F74",
           "buyingTip": "Scandinavian sculpted bent-oak & upholstered wrap-back chair (~54×54 cm, low 65 cm arms to tuck under 75 cm desks, felt glides)."
         },
@@ -1315,12 +1289,12 @@
           "id": "a-mchair2",
           "type": "modular-chair",
           "label": "Modular Chair 2",
-          "x": 1.56,
-          "y": 2.48,
+          "x": 3.8,
+          "y": 1.51,
           "w": 0.54,
           "d": 0.54,
           "h": 0.82,
-          "rot": 147,
+          "rot": 90,
           "color": "#6E7F74",
           "buyingTip": "Scandinavian sculpted bent-oak & upholstered wrap-back chair (~54×54 cm, low 65 cm arms to tuck under 75 cm desks, felt glides)."
         },
@@ -1328,24 +1302,24 @@
           "id": "a-coffee",
           "type": "credenza",
           "label": "Tea & Welcome Station",
-          "x": 0.28,
-          "y": 2.76,
+          "x": 0.26,
+          "y": 2.78,
           "w": 1,
           "d": 0.42,
           "h": 0.85,
-          "rot": 0,
+          "rot": 180,
           "color": "#C49A6C",
           "buyingTip": "Slim 40–42 cm depth console in corner bay below outlet E2 (95 cm AFF).",
           "tableLamps": [
-            "front-left"
+            "back-right"
           ]
         },
         {
           "id": "a-plant1",
           "type": "plant",
           "label": "Entry Plant",
-          "x": 3.46,
-          "y": 2.82,
+          "x": 1.44,
+          "y": 2.8,
           "w": 0.38,
           "d": 0.38,
           "h": 1.25,
@@ -1357,23 +1331,23 @@
           "id": "a-front-bookcase",
           "type": "bookshelf",
           "label": "Bookcase & Storage",
-          "x": 3.92,
+          "x": 4.28,
           "y": 2.84,
-          "w": 0.9,
+          "w": 0.56,
           "d": 0.36,
           "h": 1.95,
           "rot": 180,
           "color": "#C49A6C",
           "buyingTip": "Half-closed slim bookcase tucked inside stepped bay before mid column.",
+          "lampLevel": "mid",
           "tableLamps": [
-            "front-left"
-          ],
-          "lampLevel": "mid"
+            "front-right"
+          ]
         },
         {
           "id": "a-art-front-top",
           "type": "acoustic-panel",
-          "label": "Framed Acoustic Art",
+          "label": "Whiteboard",
           "x": 2.07,
           "y": 0,
           "w": 1.4,
@@ -1381,7 +1355,8 @@
           "h": 1,
           "rot": 0,
           "color": "#D8CFC2",
-          "buyingTip": "140×100 cm framed acoustic art panel above front desks."
+          "buyingTip": "140×100 cm framed acoustic art panel above front desks.",
+          "variant": "whiteboard"
         },
         {
           "id": "a-art-front-bot",
@@ -1427,12 +1402,12 @@
           "id": "a-therapist",
           "type": "armchair",
           "label": "Therapist Armchair",
-          "x": 6.96,
-          "y": 2.22,
+          "x": 7.5,
+          "y": 2.02,
           "w": 0.76,
           "d": 0.78,
           "h": 0.85,
-          "rot": 145,
+          "rot": 155,
           "color": "#6E7F74",
           "buyingTip": "76 × 78 cm supportive lounge armchair (43–45 cm seat height)."
         },
@@ -1442,21 +1417,24 @@
           "label": "Counseling Bookcase & Storage",
           "x": 5.3,
           "y": 2.82,
-          "w": 0.9,
+          "w": 1.32,
           "d": 0.36,
           "h": 1.95,
           "rot": 180,
           "color": "#C49A6C",
-          "buyingTip": "Half-closed 120 cm slim bookcase (36 cm deep fits flush in stepped bay)."
+          "buyingTip": "Half-closed 120 cm slim bookcase (36 cm deep fits flush in stepped bay).",
+          "tableLamps": [
+            "front-left"
+          ]
         },
         {
           "id": "a-ctable",
           "type": "coffee-table",
           "label": "Session Table",
-          "x": 5.34,
-          "y": 1.3,
-          "w": 0.7,
-          "d": 0.7,
+          "x": 6.55,
+          "y": 1.28,
+          "w": 0.75,
+          "d": 0.75,
           "h": 0.44,
           "rot": 0,
           "color": "#B68D65",
@@ -1466,8 +1444,8 @@
           "id": "a-lamp",
           "type": "floor-lamp",
           "label": "Warm Floor Lamp",
-          "x": 7.98,
-          "y": 0.16,
+          "x": 6.94,
+          "y": 2.74,
           "w": 0.38,
           "d": 0.38,
           "h": 1.62,
@@ -1479,8 +1457,8 @@
           "id": "a-plant2",
           "type": "plant",
           "label": "Window Plant",
-          "x": 7.96,
-          "y": 2.66,
+          "x": 8.14,
+          "y": 1.3,
           "w": 0.42,
           "d": 0.42,
           "h": 1.35,
@@ -1492,14 +1470,43 @@
           "id": "sofa-1796867277933",
           "type": "sofa",
           "label": "Client Sofa (2-Seat)",
-          "x": 6.05,
-          "y": 0.08,
-          "w": 1.75,
+          "x": 4.98,
+          "y": 1.44,
+          "w": 1.5,
           "d": 0.85,
           "h": 0.82,
-          "rot": 0,
-          "color": "#B8A99A",
+          "rot": 263,
+          "color": "#C49A6C",
           "buyingTip": "MAX 85 cm depth × 150–175 cm wide; textured bouclé/chenille aids acoustics."
+        },
+        {
+          "id": "arm-1796870205772-2",
+          "type": "armchair",
+          "label": "Counseling Armchair 2",
+          "x": 7.45,
+          "y": 0.32,
+          "w": 0.76,
+          "d": 0.78,
+          "h": 0.85,
+          "rot": 25,
+          "color": "#6E7F74",
+          "buyingTip": "76 × 78 cm supportive lounge armchair (43–45 cm seat height)."
+        },
+        {
+          "id": "counsel-endtable",
+          "type": "coffee-table",
+          "label": "Coffee / Side Table",
+          "x": 6.7,
+          "y": 0.16,
+          "w": 0.5,
+          "d": 0.5,
+          "h": 0.48,
+          "rot": 0,
+          "color": "#B68D65",
+          "tableLamps": [
+            "center"
+          ],
+          "buyingTip": "Compact 50 cm accent side table beside window armchair."
         }
       ],
       "electrical": [

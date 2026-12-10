@@ -1,16 +1,18 @@
 :root {
-  --bg: #f1eee8;
+  --bg: #edf4f2;
   --surface: #ffffff;
-  --surface-alt: #f7f4ee;
-  --surface-hover: #efeae0;
-  --border: #dfd8cc;
-  --border-strong: #c9c0b0;
-  --ink: #1d2226;
-  --muted: #626a71;
-  --accent: #2f6b5b;
-  --accent-hover: #26584b;
-  --accent-soft: #e4f0ec;
-  --accent-border: #b4d1c7;
+  --surface-alt: #f4faf8;
+  --surface-hover: #e5f2ee;
+  --border: #d2e3de;
+  --border-strong: #b3cec7;
+  --ink: #0b2626;
+  --muted: #4c6b69;
+  --accent: #003d3c;
+  --accent-hover: #005250;
+  --accent-ink: #ffffff;
+  --accent-num-bg: rgba(255, 255, 255, 0.22);
+  --accent-soft: #dff2ed;
+  --accent-border: #8bd6c8;
   --new-elec: #c83e2b;
   --existing-elec: #4b5563;
   --warn-bg: #fff6e5;
@@ -18,28 +20,31 @@
   --danger-bg: #fdf0ee;
   --danger-border: #e6b3ab;
   --danger-ink: #9e2a1b;
-  --glass-bg: rgba(255, 255, 255, 0.86);
-  --shadow-sm: 0 1px 2px rgba(17, 20, 23, 0.06);
-  --shadow-md: 0 8px 24px rgba(17, 20, 23, 0.12);
+  --glass-bg: rgba(255, 255, 255, 0.88);
+  --shadow-sm: 0 1px 2px rgba(0, 61, 60, 0.06);
+  --shadow-md: 0 8px 24px rgba(0, 61, 60, 0.12);
   --radius: 10px;
   --radius-sm: 7px;
   --font: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-heading: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
 }
 
 body[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #111417;
-  --surface: #181c20;
-  --surface-alt: #20252b;
-  --surface-hover: #282e36;
-  --border: #2c333b;
-  --border-strong: #3b444f;
-  --ink: #edf1f4;
-  --muted: #939ea9;
-  --accent: #4ca68d;
-  --accent-hover: #3e937b;
-  --accent-soft: rgba(76, 166, 141, 0.16);
-  --accent-border: rgba(76, 166, 141, 0.42);
+  --bg: #081414;
+  --surface: #0d1d1d;
+  --surface-alt: #122727;
+  --surface-hover: #183333;
+  --border: #1f3b3a;
+  --border-strong: #2e5250;
+  --ink: #e9f5f2;
+  --muted: #8bafa9;
+  --accent: #8bd6c8;
+  --accent-hover: #a4e1d6;
+  --accent-ink: #003d3c;
+  --accent-num-bg: rgba(0, 61, 60, 0.18);
+  --accent-soft: rgba(139, 214, 200, 0.14);
+  --accent-border: rgba(139, 214, 200, 0.36);
   --new-elec: #ef6351;
   --existing-elec: #8c96a0;
   --warn-bg: #2c2314;
@@ -47,9 +52,9 @@ body[data-theme="dark"] {
   --danger-bg: #3a1f1d;
   --danger-border: #7d3a34;
   --danger-ink: #f6a69d;
-  --glass-bg: rgba(24, 28, 32, 0.84);
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
-  --shadow-md: 0 12px 28px rgba(0, 0, 0, 0.45);
+  --glass-bg: rgba(13, 29, 29, 0.84);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.32);
+  --shadow-md: 0 12px 28px rgba(0, 0, 0, 0.48);
 }
 
 * {
@@ -94,6 +99,23 @@ body.is-resizing * {
 
 button, input, select, textarea {
   font-family: inherit;
+}
+
+h1, h2, h3, h4,
+.brand h1,
+.acc-title,
+.pane-header strong,
+.panel-group h3,
+.card-head h3,
+.print-titleblock h2 {
+  font-family: var(--font-heading);
+}
+
+.brand h1,
+.pane-header strong,
+.card-head h3,
+.print-titleblock h2 {
+  letter-spacing: -0.015em;
 }
 
 input[type="checkbox"] {
@@ -197,7 +219,7 @@ input[type="range"] {
   width: 30px;
   height: 30px;
   border-radius: 7px;
-  background: #89d5c5;
+  background: #8bd6c8;
   overflow: hidden;
   display: block;
   flex-shrink: 0;
@@ -332,7 +354,7 @@ body[data-theme="light"] #btn-toggle-theme .icon-sun {
 .btn-primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--accent-ink);
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -369,7 +391,7 @@ body[data-theme="dark"] .btn-dark:hover:not(:disabled) {
 .btn-accent:hover:not(:disabled) {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--accent-ink);
 }
 
 .btn-danger {
@@ -486,13 +508,13 @@ body[data-theme="dark"] .stage-switcher button .stage-num {
 
 .stage-switcher button.active {
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-ink);
   box-shadow: var(--shadow-sm);
 }
 
 .stage-switcher button.active .stage-num {
-  background: rgba(255, 255, 255, 0.24);
-  color: #fff;
+  background: var(--accent-num-bg);
+  color: var(--accent-ink);
 }
 
 /* Save Status Pill */
@@ -1115,7 +1137,7 @@ body[data-stage="engineer"] .design-only-inline {
 
 body[data-theme="dark"] #desk-arrange-palette .elec-btn.active small,
 body[data-theme="dark"] #counseling-seating-palette .elec-btn.active small {
-  color: #b7dbd0;
+  color: #c5eae3;
 }
 
 .elec-counts {
@@ -1279,13 +1301,13 @@ body.is-resizing .split-resizer::after {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #fcfbf8;
+  background: #fafdfc;
   overflow: auto;
   padding: 10px 10px 44px 10px;
 }
 
 body[data-theme="dark"] .svg-stage {
-  background: #15191d;
+  background: #0b1818;
 }
 
 #plan-svg {
@@ -1327,12 +1349,12 @@ body[data-theme="dark"] .svg-stage {
   flex: 1;
   min-height: 0;
   position: relative;
-  background: #eae6dd;
+  background: #e6efec;
   overflow: hidden;
 }
 
 body[data-theme="dark"] .canvas-stage {
-  background: #12161a;
+  background: #081313;
 }
 
 .viewer-fallback {
@@ -1394,7 +1416,7 @@ body[data-theme="dark"] .canvas-stage {
 
 .cam-dock button.active {
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-ink);
 }
 
 /* Elevations & Schedule Pane */
@@ -1799,7 +1821,7 @@ body[data-theme="dark"] .badge-existing {
     --border: #d1cbc0;
     --ink: #111827;
     --muted: #4b5563;
-    --accent: #3d6b5e;
+    --accent: #003d3c;
     --accent-soft: #e7f0ec;
     --warn-bg: #fff7e6;
     --warn-border: #d49b35;
