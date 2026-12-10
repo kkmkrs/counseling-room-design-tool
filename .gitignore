@@ -4,6 +4,10 @@
 *.avi
 PXL_20261208_095907653.mp4
 
+# Exported snapshot downloads & temp atomic write files
+counseling-room-snapshots*.json
+*.tmp-*
+
 # OS / editor artifacts
 .DS_Store
 Thumbs.db

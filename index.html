@@ -15,9 +15,7 @@
   </script>
 </head>
 <body data-stage="design" data-theme="dark">
-  <div id="file-protocol-banner" class="banner banner-warn hidden">
-    Standalone mode (<code>file://</code>): 2D Plan, Elevations, 3D Preview &amp; Print work offline; <strong>Save</strong> downloads <code>room-config.json</code>. For direct in-place saving, double-click <code>start.bat</code> to open <code>http://127.0.0.1:3456</code>.
-  </div>
+  <div id="app-banner" class="banner banner-warn hidden"></div>
 
   <header class="topbar no-print">
     <div class="topbar-left">
@@ -45,7 +43,6 @@
         <button type="button" data-part-type="folding" title="Bi-fold glass (max 2.50 m + ceiling bulkhead)">Folding</button>
         <button type="button" data-part-type="fixed-glass" title="Floor-to-ceiling acoustic glass partition + door">Glass</button>
         <button type="button" data-part-type="glass-brick" title="Floor-to-ceiling 19×19 cm acoustic glass bricks + door">Bricks</button>
-        <button type="button" data-part-type="solid-wall" title="Full-height solid acoustic wall + door">Wall</button>
         <button type="button" data-part-type="none" title="No divider (open plan)">Open</button>
       </div>
 
@@ -64,10 +61,14 @@
     </div>
 
     <div class="topbar-right">
+      <button id="btn-undo" class="btn btn-sm" type="button" title="Undo (Ctrl+Z)" disabled>↶</button>
+      <button id="btn-redo" class="btn btn-sm" type="button" title="Redo (Ctrl+Y)" disabled>↷</button>
       <button id="btn-toggle-theme" class="btn btn-sm" type="button" title="Switch between Dark and Light mode">☀ Light</button>
       <span id="save-status" class="save-status">Saved</span>
       <button id="btn-quick-snapshot" class="btn btn-accent" type="button" title="Save or browse proposals and version snapshots">+ Save Proposal</button>
-      <button id="btn-save" class="btn btn-primary" type="button">Save</button>
+      <button id="btn-save" class="btn btn-primary" type="button" title="Save changes (Ctrl+S)">Save</button>
+      <button id="btn-export-config" class="btn btn-sm hidden" type="button" title="Download room-config.json to share or commit">Export Config</button>
+      <button id="btn-reset-draft" class="btn btn-sm hidden" type="button" title="Discard local browser draft and restore published layout">Reset Draft</button>
       <button id="btn-export-svg" class="btn engineer-only" type="button">Export SVG</button>
       <button id="btn-print" class="btn btn-dark engineer-only" type="button">Print Contractor PDF</button>
     </div>
@@ -97,11 +98,9 @@
             <h3>Workspace Layouts (Modular Kit)</h3>
             <div class="elec-palette" id="desk-arrange-palette">
               <button type="button" class="elec-btn" data-desk-arrange="coaching-wall"><span>Job Prep &amp; Coaching</span><small>Side-by-side desks + welcome</small></button>
-              <button type="button" class="elec-btn" data-desk-arrange="welcome-reception"><span>Welcome &amp; Intake</span><small>Command-view L-reception</small></button>
-              <button type="button" class="elec-btn" data-desk-arrange="training-pairs"><span>Skills Training (4)</span><small>2 forward-facing work rows</small></button>
+              <button type="button" class="elec-btn" data-desk-arrange="welcome-reception"><span>Welcome &amp; Intake</span><small>Welcome lounge + L-reception</small></button>
               <button type="button" class="elec-btn" data-desk-arrange="art-craft-island"><span>Art &amp; Crafts Studio</span><small>1.4×1.4m island, 4 wide seats</small></button>
               <button type="button" class="elec-btn" data-desk-arrange="workshop-6"><span>Group Workshop (6)</span><small>Long table, full chair pull-back</small></button>
-              <button type="button" class="elec-btn" data-desk-arrange="open-movement"><span>Open Floor Space</span><small>Desks &amp; chairs nested at wall</small></button>
             </div>
             <label class="checkbox-inline" style="margin-top:8px;">
               <input id="toggle-desk-laptops" type="checkbox" checked />
@@ -114,11 +113,12 @@
             <h3>Counseling Sanctuary Layouts</h3>
             <div class="elec-palette" id="counseling-seating-palette">
               <button type="button" class="elec-btn" data-counseling-seating="one-to-one-angled"><span>1:1 Sanctuary (120°)</span><small>Angled comfort, no glare</small></button>
+              <button type="button" class="elec-btn" data-counseling-seating="window-lounge"><span>Window-Facing Trio</span><small>Sofa by partition + 2 window chairs</small></button>
               <button type="button" class="elec-btn" data-counseling-seating="couples-family"><span>Couples / Co-Therapy</span><small>Sofa + 2 angled armchairs</small></button>
               <button type="button" class="elec-btn" data-counseling-seating="equal-triad"><span>Equal 3-Chair Triad</span><small>No sofa, equal hierarchy</small></button>
               <button type="button" class="elec-btn" data-counseling-seating="group-circle-5"><span>Group Circle (6)</span><small>Circular peer/support group</small></button>
               <button type="button" class="elec-btn" data-counseling-seating="alcove-refuge"><span>Alcove Refuge</span><small>Sheltered sofa + window gaze</small></button>
-              <button type="button" class="elec-btn" data-counseling-seating="creative-play-lounge"><span>Open Rug / Expressive</span><small>Perimeter seats, open center</small></button>
+              <button type="button" class="elec-btn" data-counseling-seating="creative-play-lounge" style="grid-column: 1 / -1;"><span>Open Rug / Expressive</span><small>Perimeter seats, open center</small></button>
             </div>
             <div id="counseling-insight" class="insight-note"></div>
           </div>
@@ -131,7 +131,6 @@
                 <option value="folding">Folding Wall (2.50 m Glass + Bulkhead)</option>
                 <option value="fixed-glass">Acoustic Glass Partition + Door</option>
                 <option value="glass-brick">Glass Brick Wall (19×19 cm) + Door</option>
-                <option value="solid-wall">Solid Acoustic Wall + Door</option>
                 <option value="none">None (Open Plan)</option>
               </select>
             </label>
@@ -151,11 +150,15 @@
                 <input id="partition-open" type="checkbox" />
                 Open / Folded Back
               </label>
+              <label class="checkbox-inline" id="partition-door-frosted-wrap">
+                <input id="partition-door-frosted" type="checkbox" />
+                Frosted Glass Door
+              </label>
             </div>
           </div>
 
           <div class="panel-group">
-            <h3>Finishes</h3>
+            <h3>Finishes &amp; Lighting</h3>
             <div class="field">
               <span>Wall Paint</span>
               <div class="swatch-row" id="wall-swatches">
@@ -177,6 +180,25 @@
                 <option value="birch">Light Birch Wood Flooring</option>
               </select>
             </label>
+            <label class="checkbox-inline" style="margin-top:8px;">
+              <input id="toggle-ceiling-pendants" type="checkbox" checked />
+              Hanging Pendant Lights (2 Zones)
+            </label>
+            <div id="pendant-controls">
+              <label class="field" style="margin-top:6px;">
+                <span>Pendant Style</span>
+                <select id="pendant-style">
+                  <option value="linen-dome">Wide Linen Dome</option>
+                  <option value="paper-lantern">Rice-Paper Lantern (Akari)</option>
+                  <option value="opal-globe">Opal Glass Globe + Brass</option>
+                  <option value="linear-bar">Slim Linear Light Bar (1.15 m)</option>
+                </select>
+              </label>
+              <label class="field" id="pendant-height-wrap" style="margin-top:6px;">
+                <span>Pendant Bottom Height: <strong id="pendant-height-val">2.10 m</strong></span>
+                <input id="pendant-height" type="range" min="1.70" max="2.55" step="0.05" value="2.10" />
+              </label>
+            </div>
           </div>
 
           <div class="panel-group">
@@ -195,7 +217,7 @@
               <button type="button" class="chip-btn" data-add-furniture="plant">+ Plant</button>
               <button type="button" class="chip-btn" data-add-furniture="floor-lamp">+ Floor Lamp</button>
               <button type="button" class="chip-btn" data-add-furniture="rug">+ Area Rug</button>
-              <button type="button" class="chip-btn" data-add-furniture="acoustic-panel">+ Acoustic Art</button>
+              <button type="button" class="chip-btn" data-add-furniture="acoustic-panel">+ Wall Feature</button>
             </div>
           </div>
         </section>
@@ -225,6 +247,7 @@
               <button type="button" class="elec-btn" data-place-elec="CL"><span>Ceiling Light</span><small>293 cm AFF</small></button>
               <button type="button" class="elec-btn" data-place-elec="WL"><span>Wall Sconce</span><small>185 cm AFF</small></button>
               <button type="button" class="elec-btn" data-place-elec="AC"><span>AC Spur</span><small>235 cm AFF</small></button>
+              <button type="button" class="elec-btn" data-place-elec="INT"><span>Intercom / Entry</span><small>135 cm AFF</small></button>
             </div>
             <button type="button" id="btn-cancel-place" class="btn btn-sm hidden" style="margin-top:8px;width:100%;">Cancel Placement (Esc)</button>
             <button type="button" id="btn-clear-electrical" class="btn btn-sm btn-danger" style="margin-top:8px;width:100%;">Clear All Points (Start from Scratch)</button>
@@ -400,7 +423,7 @@
           <div class="card">
             <div class="card-head">
               <h3>Unfolded Interior Wall Elevations (Heights Above Finished Floor)</h3>
-              <span class="muted-note">All heights measured from finished floor (0.00 m) to ceiling (2.93 m)</span>
+              <span class="muted-note" id="elev-height-note">All heights measured from finished floor (0.00 m) to ceiling (2.93 m)</span>
             </div>
             <div id="elevations-stage" class="elevations-stage">
               <svg id="elevations-svg" xmlns="http://www.w3.org/2000/svg"></svg>
@@ -442,7 +465,7 @@
           <div class="card">
             <div class="card-head">
               <h3>Furniture Ordering &amp; Sizing Guide</h3>
-              <span class="muted-note">Recommended dimensions &amp; clearances for this 3.22 m wide room (click row to inspect)</span>
+              <span class="muted-note" id="furn-width-note">Recommended dimensions &amp; clearances for this 3.22 m wide room (click row to inspect)</span>
             </div>
             <div class="table-wrap">
               <table class="schedule-table" id="furniture-table">
@@ -463,24 +486,11 @@
     </main>
   </div>
 
-  <!-- PRINT-ONLY 2-PAGE CONTRACTOR PACK -->
+  <!-- PRINT-ONLY 3-PAGE CONTRACTOR PACK -->
   <div id="print-pack" class="print-only"></div>
 
-  <script src="./room-config-fallback.js"></script>
-  <script src="./snapshots-fallback.js"></script>
-  <script src="./viewer3d.js"></script>
-  <script src="./app.js"></script>
-  <script type="module">
-    try {
-      const THREE = await import('three');
-      const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
-      window.__THREE_LIBS__ = { THREE, OrbitControls };
-      if (window.__mountViewer3D) window.__mountViewer3D(THREE, OrbitControls);
-    } catch (err) {
-      console.warn('3D viewer failed to load Three.js CDN:', err);
-      const fb = document.getElementById('viewer-3d-fallback');
-      if (fb) fb.classList.remove('hidden');
-    }
-  </script>
+  <div id="toast-container" class="toast-container no-print"></div>
+
+  <script type="module" src="./src/main.js"></script>
 </body>
 </html>

@@ -1,0 +1,88 @@
+import { THEME_STORAGE_KEY, SNAPSHOT_AUTHOR_KEY } from './constants.js';
+import { $ } from './utils.js';
+import { state, loadConfig, getActivePreset, setDirty, updateHistoryButtons } from './state.js';
+import { setupPlanInteraction } from './plan2d.js';
+import { loadSnapshots, renderSnapshotsUI } from './snapshots.js';
+import {
+  refreshAll,
+  selectItem,
+  switchTab,
+  setTheme,
+  setStage,
+  setPlacementType,
+  bindUIEvents
+} from './ui.js';
+import { createViewer3D } from './viewer3d/index.js';
+
+async function initViewer3D() {
+  if (state.viewer3d || !state.config) return;
+  try {
+    const THREE = await import('three');
+    const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
+    let Reflector = null;
+    try {
+      ({ Reflector } = await import('three/addons/objects/Reflector.js'));
+    } catch (e) {
+      console.warn('Reflector addon unavailable, using metallic mirror fallback:', e);
+    }
+
+    state.viewer3d = createViewer3D(THREE, OrbitControls, $('viewer-3d-container'), {
+      Reflector,
+      onSelect: (kind, id) => {
+        selectItem(kind, id);
+        switchTab('inspector');
+      }
+    });
+    state.viewer3d.sync({
+      config: state.config,
+      preset: getActivePreset(),
+      showElectrical3D: state.stage === 'engineer' && state.layers.electrical3d
+    });
+    if (state.viewer3d.setTheme) state.viewer3d.setTheme(state.theme);
+  } catch (err) {
+    console.warn('3D viewer failed to load or initialize:', err);
+    const fb = $('viewer-3d-fallback');
+    if (fb) fb.classList.remove('hidden');
+  }
+}
+
+async function init() {
+  try {
+    await loadConfig();
+    await loadSnapshots();
+
+    let savedTheme = 'dark';
+    try {
+      const savedAuthor = localStorage.getItem(SNAPSHOT_AUTHOR_KEY);
+      if (savedAuthor && $('snap-author')) $('snap-author').value = savedAuthor;
+      const t = localStorage.getItem(THEME_STORAGE_KEY);
+      if (t === 'light' || t === 'dark') savedTheme = t;
+    } catch {
+      // Ignore storage errors
+    }
+
+    bindUIEvents();
+    setupPlanInteraction({
+      onRefresh: (opts) => refreshAll(opts),
+      onSelectItem: (kind, id) => selectItem(kind, id),
+      onSwitchTab: (tab) => switchTab(tab),
+      onCancelPlacement: () => setPlacementType(null)
+    });
+    renderSnapshotsUI(() => refreshAll({ inspector: true, dirty: true }));
+    setDirty(false);
+    updateHistoryButtons();
+    setTheme(savedTheme);
+    setStage('design');
+
+    await initViewer3D();
+  } catch (err) {
+    console.error('Studio startup error:', err);
+    const banner = $('app-banner');
+    if (banner) {
+      banner.textContent = 'Startup error: ' + err.message;
+      banner.classList.remove('hidden');
+    }
+  }
+}
+
+init();

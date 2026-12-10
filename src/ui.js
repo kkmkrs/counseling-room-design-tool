@@ -1,0 +1,1156 @@
+import {
+  ELEC_CATALOG,
+  FURNITURE_DEFAULTS,
+  WALL_FEATURE_VARIANTS,
+  CHAIR_VARIANTS,
+  FURNITURE_COLOR_SWATCHES,
+  DESK_INSIGHTS,
+  COUNSELING_INSIGHTS,
+  THEME_STORAGE_KEY
+} from './constants.js';
+import { $, clamp, round2, escapeHtml, showToast } from './utils.js';
+import { getZoneAreas, getMidColumnX, clampFurnitureToRoom } from './geometry.js';
+import {
+  state,
+  getActivePreset,
+  getModularChairDefaults,
+  setDirty,
+  pushHistory,
+  undo,
+  redo,
+  updateHistoryButtons,
+  saveConfig,
+  exportConfigJson,
+  resetLocalDraft
+} from './state.js';
+import { applyDeskArrangement, applyCounselingLayout } from './layouts.js';
+import { renderPlanSVG, exportSVG } from './plan2d.js';
+import {
+  renderElevationsSVG,
+  renderScheduleTable,
+  renderScopeAndFurniture,
+  buildPrintPack
+} from './elevations.js';
+import {
+  createSnapshot,
+  exportSnapshots,
+  importSnapshots,
+  renderSnapshotsUI
+} from './snapshots.js';
+
+export function updateAppBanner() {
+  const banner = $('app-banner');
+  const exportBtn = $('btn-export-config');
+  const resetBtn = $('btn-reset-draft');
+  if (exportBtn) exportBtn.classList.toggle('hidden', state.hasBackend);
+  if (resetBtn) resetBtn.classList.toggle('hidden', state.hasBackend || !state.usingLocalDraft);
+  if (!banner) return;
+
+  if (!state.hasBackend && state.usingLocalDraft) {
+    banner.innerHTML = 'Viewing your <strong>browser-saved draft</strong> on this online link. Click <strong>Reset Draft</strong> to return to the published layout, or use <strong>Export Config</strong> / <strong>+ Save Proposal</strong> to share.';
+    banner.classList.remove('hidden');
+  } else {
+    banner.classList.add('hidden');
+  }
+}
+
+export function refreshAll(options = {}) {
+  const opts = typeof options === 'boolean'
+    ? { inspector: options, dirty: arguments.length > 1 ? arguments[1] : true }
+    : options;
+  const {
+    inspector = true,
+    dirty = true,
+    groups = null,
+    furnitureTransformOnly = null
+  } = opts;
+
+  if (dirty) setDirty(true);
+  renderPlanSVG($('plan-svg'), { interactive: true });
+  renderElevationsSVG($('elevations-svg'));
+  renderScheduleTable($('schedule-table'), { onSelectItem: selectItem, onSwitchTab: switchTab });
+  renderScopeAndFurniture($('scope-list'), $('furniture-table'), { onSelectItem: selectItem, onSwitchTab: switchTab });
+  if (inspector) renderSidebarUI();
+  updateAppBanner();
+  updateHistoryButtons();
+
+  if (state.viewer3d) {
+    if (furnitureTransformOnly && state.viewer3d.updateFurnitureTransform(furnitureTransformOnly)) {
+      return;
+    }
+    state.viewer3d.sync({
+      config: state.config,
+      preset: getActivePreset(),
+      showElectrical3D: state.stage === 'engineer' && state.layers.electrical3d,
+      groups
+    });
+    if (state.viewer3d.setTheme) state.viewer3d.setTheme(state.theme);
+  }
+}
+
+export function selectItem(kind, id) {
+  state.selected = kind && id ? { kind, id } : null;
+  renderPlanSVG($('plan-svg'), { interactive: true });
+  renderScheduleTable($('schedule-table'), { onSelectItem: selectItem, onSwitchTab: switchTab });
+  renderScopeAndFurniture($('scope-list'), $('furniture-table'), { onSelectItem: selectItem, onSwitchTab: switchTab });
+  renderInspector();
+}
+
+export function switchTab(tabName) {
+  state.activeTab = tabName;
+  document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabName));
+  document.querySelectorAll('.tab-pane').forEach((p) => p.classList.toggle('active', p.id === `tab-${tabName}`));
+}
+
+export function setTheme(theme) {
+  const next = theme === 'light' ? 'light' : 'dark';
+  state.theme = next;
+  document.body.dataset.theme = next;
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, next);
+  } catch {
+    // Ignore storage issues
+  }
+  const btn = $('btn-toggle-theme');
+  if (btn) {
+    btn.textContent = next === 'dark' ? '☀ Light' : '☾ Dark';
+  }
+  if (state.viewer3d && state.viewer3d.setTheme) {
+    state.viewer3d.setTheme(next);
+  }
+  if (state.config) {
+    renderPlanSVG($('plan-svg'), { interactive: true });
+    renderElevationsSVG($('elevations-svg'));
+  }
+}
+
+export function setPlacementType(type) {
+  state.placementType = type;
+  document.querySelectorAll('#elec-palette .elec-btn').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.placeElec === type);
+  });
+  const cancelBtn = $('btn-cancel-place');
+  if (cancelBtn) cancelBtn.classList.toggle('hidden', !type);
+
+  const hint = $('plan-hint');
+  if (hint) {
+    if (type) {
+      hint.textContent = `Click on any wall (or ceiling) in the 2D plan to place ${ELEC_CATALOG[type].label}`;
+    } else {
+      hint.textContent = state.stage === 'design'
+        ? 'Drag furniture to arrange • Click any item to adjust'
+        : 'Drag furniture or electrical points • Click to inspect';
+    }
+  }
+  const svg = $('plan-svg');
+  if (svg) svg.style.cursor = type ? 'crosshair' : 'default';
+}
+
+export function setStage(stage) {
+  const next = stage === 'engineer' ? 'engineer' : 'design';
+  state.stage = next;
+  document.body.dataset.stage = next;
+
+  document.querySelectorAll('#stage-switcher [data-stage]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.stage === next);
+  });
+
+  const quickSnapBtn = $('btn-quick-snapshot');
+  if (quickSnapBtn) {
+    quickSnapBtn.textContent = next === 'design' ? '+ Save Proposal' : '+ Snapshot';
+  }
+
+  const planTitle = $('plan-title');
+  if (planTitle) {
+    planTitle.textContent = next === 'design' ? '2D Floor Plan' : '2D Architectural & Electrical Plan';
+  }
+
+  setPlacementType(null);
+
+  if (next === 'design') {
+    if (state.selected && state.selected.kind === 'electrical') {
+      state.selected = null;
+    }
+    if (state.viewMode === 'elevations') {
+      state.viewMode = 'split';
+      document.querySelectorAll('#view-mode-group button').forEach((b) => {
+        b.classList.toggle('active', b.dataset.view === 'split');
+      });
+      const ws = $('workspace');
+      if (ws) ws.className = 'workspace view-split';
+    }
+    if (!['design', 'snapshots', 'inspector'].includes(state.activeTab)) {
+      switchTab('design');
+    }
+  } else if (state.activeTab === 'design') {
+    switchTab('electrical');
+  }
+
+  refreshAll({ inspector: true, dirty: false, groups: { electrical: true } });
+  if (state.viewer3d) state.viewer3d.resize();
+}
+
+export function setPartitionType(type) {
+  const p = getActivePreset();
+  if (!p) return;
+  pushHistory();
+  const prevType = p.partition && p.partition.type;
+  const colX = state.config ? getMidColumnX(state.config.room) : 5.06;
+  p.partition = p.partition || { x: colX, open: false, frosted: true, panelCount: 5, doorY: 0.25, doorWidth: 0.85 };
+  p.partition.type = type;
+  if (type === 'glass-brick') {
+    p.partition.frosted = false;
+  } else if (prevType === 'glass-brick' && (type === 'folding' || type === 'fixed-glass')) {
+    p.partition.frosted = true;
+  }
+  if (!p.partition.x) p.partition.x = colX;
+  refreshAll({ inspector: true, dirty: true, groups: { partition: true, pendants: true, electrical: true } });
+}
+
+export function renderSidebarUI() {
+  if (!state.config) return;
+  const { room, finishes, presets } = state.config;
+  const preset = getActivePreset();
+
+  $('room-subtitle').textContent = `${room.length.toFixed(2)} m* × ${room.width.toFixed(2)} m × ${room.height.toFixed(2)} m H`;
+  const elevHeightNote = $('elev-height-note');
+  if (elevHeightNote) elevHeightNote.textContent = `All heights measured from finished floor (0.00 m) to ceiling (${room.height.toFixed(2)} m)`;
+  const furnWidthNote = $('furn-width-note');
+  if (furnWidthNote) furnWidthNote.textContent = `Recommended dimensions & clearances for this ${room.width.toFixed(2)} m wide room (click row to inspect)`;
+
+  const foldBtn = $('btn-toggle-folding');
+  if (preset.partition && preset.partition.type === 'folding') {
+    foldBtn.classList.remove('hidden');
+    foldBtn.textContent = preset.partition.open ? 'Folding Wall: Open' : 'Folding Wall: Closed';
+  } else {
+    foldBtn.classList.add('hidden');
+  }
+
+  const sel = $('preset-select');
+  sel.innerHTML = '';
+  for (const p of presets) {
+    const opt = document.createElement('option');
+    opt.value = p.id;
+    opt.textContent = p.name;
+    if (p.id === preset.id) opt.selected = true;
+    sel.appendChild(opt);
+  }
+
+  $('preset-description').textContent = preset.description || '';
+
+  document.querySelectorAll('#desk-arrange-palette [data-desk-arrange]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.deskArrange === preset.deskArrangement);
+  });
+  const activeDeskMode = preset.deskArrangement || 'coaching-wall';
+  const deskInsightEl = $('desk-insight');
+  if (deskInsightEl) {
+    const note = DESK_INSIGHTS[activeDeskMode] || 'Custom workspace configuration — drag pieces or choose a vetted modular preset above.';
+    deskInsightEl.innerHTML = `<strong>Design Insight:</strong> ${escapeHtml(note)}`;
+  }
+  const deskLaptopToggle = $('toggle-desk-laptops');
+  if (deskLaptopToggle) {
+    const frontDesks = (preset.furniture || []).filter((f) => f.type === 'desk');
+    deskLaptopToggle.checked = frontDesks.length > 0 && frontDesks.some((d) => d.showLaptop !== false);
+  }
+
+  const activeLiving = preset.counselingSeating || 'one-to-one-angled';
+  document.querySelectorAll('#counseling-seating-palette [data-counseling-seating]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.counselingSeating === activeLiving);
+  });
+  const counselInsightEl = $('counseling-insight');
+  if (counselInsightEl) {
+    const note = COUNSELING_INSIGHTS[activeLiving] || 'Custom counseling configuration — drag pieces or choose a vetted sanctuary preset above.';
+    counselInsightEl.innerHTML = `<strong>Psychology &amp; Light:</strong> ${escapeHtml(note)}`;
+  }
+
+  const part = preset.partition || { type: 'none', x: getMidColumnX(room) };
+  const statsEl = $('zone-stats');
+  const areas = getZoneAreas(room, part);
+  if (part.type !== 'none' && areas.splitX !== null) {
+    statsEl.innerHTML = `
+      <div class="zone-stat-card"><span>Front Welcome/Desk</span><strong>${areas.frontArea.toFixed(1)} m² (${areas.splitX.toFixed(2)}m)</strong></div>
+      <div class="zone-stat-card"><span>Back Counseling</span><strong>${areas.backArea.toFixed(1)} m² (${(room.length - areas.splitX).toFixed(2)}m)</strong></div>
+    `;
+  } else {
+    statsEl.innerHTML = `<div class="zone-stat-card" style="grid-column:span 2"><span>Single Open Room</span><strong>${areas.totalArea.toFixed(1)} m²</strong></div>`;
+  }
+
+  const pType = part.type || 'none';
+  $('partition-type').value = pType;
+  document.querySelectorAll('#quick-partition-group [data-part-type]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.partType === pType);
+  });
+  const showPartControls = pType !== 'none';
+  $('partition-controls').classList.toggle('hidden', !showPartControls);
+  const colSnapX = getMidColumnX(room);
+  const snapBtn = $('btn-snap-column');
+  if (snapBtn) snapBtn.textContent = `Snap to Column (${colSnapX.toFixed(2)} m)`;
+  if (showPartControls) {
+    const pxSlider = $('partition-x');
+    pxSlider.max = Math.max(3.5, round2(room.length - 1.5));
+    pxSlider.value = part.x;
+    $('partition-x-val').textContent = `${Number(part.x).toFixed(2)} m`;
+    $('partition-frosted').checked = pType === 'glass-brick' ? part.frosted === true : part.frosted !== false;
+    $('partition-open').checked = Boolean(part.open);
+    $('partition-open-wrap').classList.toggle('hidden', pType !== 'folding');
+    $('partition-door-frosted').checked = Boolean(part.doorFrosted);
+    $('partition-door-frosted-wrap').classList.toggle('hidden', pType === 'folding' || pType === 'none');
+  }
+
+  const currentWall = (finishes.wallColor || '#E8E2D5').toUpperCase();
+  document.querySelectorAll('#wall-swatches .swatch').forEach((btn) => {
+    btn.classList.toggle('active', (btn.dataset.color || '').toUpperCase() === currentWall);
+  });
+  const wallPicker = $('wall-color-picker');
+  const wallHex = $('wall-color-hex');
+  if (wallPicker) wallPicker.value = /^#[0-9A-F]{6}$/.test(currentWall) ? currentWall.toLowerCase() : '#e8e2d5';
+  if (wallHex) wallHex.textContent = currentWall;
+  $('floor-type').value = finishes.floorType || 'terrazzo';
+
+  const pendantsOn = preset.showPendants !== false;
+  $('toggle-ceiling-pendants').checked = pendantsOn;
+  $('pendant-controls').classList.toggle('hidden', !pendantsOn);
+  $('pendant-style').value = preset.pendantStyle || 'linen-dome';
+  const pH = clamp(Number(preset.pendantHeight ?? 2.10), 1.70, 2.55);
+  $('pendant-height').value = pH;
+  $('pendant-height-val').textContent = `${pH.toFixed(2)} m`;
+
+  const sp = preset.soundproofing || { walls: [] };
+  const spWalls = sp.walls || [];
+  $('scope-sp-top').checked = spWalls.includes('top');
+  $('scope-sp-bottom').checked = spWalls.includes('bottom');
+  $('scope-sp-left').checked = spWalls.includes('left');
+  $('scope-ceiling-clouds').checked = Boolean(sp.ceilingClouds);
+  $('scope-door-window').checked = Boolean(sp.doorAcoustic || sp.windowAcoustic);
+
+  const elec = preset.electrical || [];
+  const outletDataCount = elec.filter((e) => ['DP', 'SP', 'NET'].includes(e.type)).length;
+  const switchLightCount = elec.filter((e) => ['SW1', 'SW2', 'CL', 'WL', 'AC', 'INT'].includes(e.type)).length;
+  $('elec-counts').innerHTML = `
+    <div class="elec-count-box"><strong>${outletDataCount}</strong><span>Outlets &amp; Data</span></div>
+    <div class="elec-count-box"><strong>${switchLightCount}</strong><span>Switches &amp; Lights</span></div>
+    <div class="elec-count-box"><strong>${elec.length}</strong><span>Total Points</span></div>
+  `;
+
+  $('room-verify-note').textContent = room.notes || '';
+  $('room-length').value = room.length;
+  $('room-straight-sketch').value = room.straightWallSketched;
+  $('room-width').value = room.width;
+  $('room-height').value = room.height;
+  $('room-door-w').value = room.door.width;
+  $('room-door-h').value = room.door.height;
+  $('room-win-sill').value = room.window.sillHeight;
+  $('room-win-w').value = room.window.width;
+
+  renderInspector();
+}
+
+export function renderInspector() {
+  const emptyEl = $('inspector-empty');
+  const box = $('inspector-content');
+  if (!emptyEl || !box) return;
+  if (!state.selected) {
+    emptyEl.classList.remove('hidden');
+    box.classList.add('hidden');
+    return;
+  }
+  const preset = getActivePreset();
+  const { room } = state.config;
+
+  if (state.selected.kind === 'furniture') {
+    const item = (preset.furniture || []).find((f) => f.id === state.selected.id);
+    if (!item) {
+      state.selected = null;
+      emptyEl.classList.remove('hidden');
+      box.classList.add('hidden');
+      return;
+    }
+    emptyEl.classList.add('hidden');
+    box.classList.remove('hidden');
+
+    const curCol = (item.color || FURNITURE_DEFAULTS[item.type]?.color || '#B68D65').toUpperCase();
+    const colPickerVal = /^#[0-9A-F]{6}$/.test(curCol) ? curCol.toLowerCase() : '#b68d65';
+    const colLabel = item.type === 'modular-chair' ? 'Color / Upholstery (All Modular Chairs)' : 'Color / Finish';
+    const activeSlots = Array.isArray(item.tableLamps) ? item.tableLamps : [];
+    const hasSlot = (s) => (activeSlots.includes(s) ? ' active' : '');
+
+    box.innerHTML = `
+      <div class="panel-group">
+        <h3>Selected Furniture</h3>
+        <label class="field"><span>Label</span><input id="ins-label" type="text" value="${escapeHtml(item.label)}" /></label>
+        <div class="form-grid">
+          <label class="field"><span>X (m)</span><input id="ins-x" type="number" step="0.02" value="${Number(item.x)}" /></label>
+          <label class="field"><span>Y (m)</span><input id="ins-y" type="number" step="0.02" value="${Number(item.y)}" /></label>
+          <label class="field"><span>Width (m)</span><input id="ins-w" type="number" step="0.02" min="0.1" value="${Number(item.w)}" /></label>
+          <label class="field"><span>Depth (m)</span><input id="ins-d" type="number" step="0.02" min="0.02" value="${Number(item.d)}" /></label>
+          <label class="field"><span>Height (m)</span><input id="ins-h" type="number" step="0.02" min="0.01" value="${Number(item.h)}" /></label>
+          <label class="field"><span>Rotation (°)</span><input id="ins-rot" type="number" step="15" value="${Number(item.rot || 0)}" /></label>
+        </div>
+        <div class="btn-row" style="margin-top:8px;">
+          <button id="ins-rot-45" class="btn btn-sm" type="button">Rotate +45°</button>
+          <button id="ins-rot-90" class="btn btn-sm" type="button">Rotate +90°</button>
+          <button id="ins-delete" class="btn btn-sm btn-danger" type="button">Delete</button>
+        </div>
+        ${item.type === 'desk' ? `<label class="checkbox-inline" style="margin-top:8px;"><input id="ins-show-laptop" type="checkbox" ${item.showLaptop !== false ? 'checked' : ''} /> Show Laptop on Desk</label>` : ''}
+        ${item.type === 'modular-chair' ? `
+          <label class="field" style="margin-top:8px;">
+            <span>Chair Style (All Modular Chairs)</span>
+            <select id="ins-variant">
+              ${Object.entries(CHAIR_VARIANTS).map(([k, lbl]) => `<option value="${escapeHtml(k)}" ${(item.variant || 'scandi-oak') === k ? 'selected' : ''}>${escapeHtml(lbl)}</option>`).join('')}
+            </select>
+          </label>
+        ` : ''}
+        ${item.type === 'acoustic-panel' ? `
+          <label class="field" style="margin-top:8px;">
+            <span>Wall Feature Type</span>
+            <select id="ins-variant">
+              ${Object.entries(WALL_FEATURE_VARIANTS).map(([k, lbl]) => `<option value="${escapeHtml(k)}" ${(item.variant || 'art') === k ? 'selected' : ''}>${escapeHtml(lbl)}</option>`).join('')}
+            </select>
+          </label>
+        ` : ''}
+        <div class="field" style="margin-top:8px;">
+          <span>${escapeHtml(colLabel)}</span>
+          <div class="swatch-row" id="ins-color-swatches">
+            ${FURNITURE_COLOR_SWATCHES.map((s) => `<button type="button" class="swatch${s.color.toUpperCase() === curCol ? ' active' : ''}" data-furn-color="${escapeHtml(s.color)}" title="${escapeHtml(s.title)}" style="background:${escapeHtml(s.color)}"></button>`).join('')}
+            <label class="color-picker-wrap" title="Pick custom furniture color">
+              <input id="ins-color-picker" type="color" value="${escapeHtml(colPickerVal)}" />
+              <span id="ins-color-hex">${escapeHtml(curCol)}</span>
+            </label>
+          </div>
+        </div>
+        ${['desk', 'credenza', 'coffee-table', 'bookshelf'].includes(item.type) ? `
+          <div class="lamp-slot-section">
+            <div class="lamp-slot-head">
+              <span>Small Table Lamps</span>
+              ${activeSlots.length ? '<button id="ins-lamps-clear" class="btn-link" type="button">Clear</button>' : ''}
+            </div>
+            <div class="lamp-pad">
+              <button type="button" class="lamp-slot${hasSlot('back-left')}" data-lamp-slot="back-left">Back-Left</button>
+              <button type="button" class="lamp-slot${hasSlot('back-right')}" data-lamp-slot="back-right">Back-Right</button>
+              <button type="button" class="lamp-slot lamp-slot-center${hasSlot('center')}" data-lamp-slot="center">Center</button>
+              <button type="button" class="lamp-slot${hasSlot('front-left')}" data-lamp-slot="front-left">Front-Left</button>
+              <button type="button" class="lamp-slot${hasSlot('front-right')}" data-lamp-slot="front-right">Front-Right</button>
+            </div>
+            ${item.type === 'bookshelf' ? `
+              <label class="field" style="margin-top:6px;">
+                <span>Shelf Level</span>
+                <select id="ins-lamp-level">
+                  <option value="mid" ${(item.lampLevel || 'mid') === 'mid' ? 'selected' : ''}>Mid Counter Shelf (~0.81 m)</option>
+                  <option value="top" ${item.lampLevel === 'top' ? 'selected' : ''}>Top of Bookcase</option>
+                </select>
+              </label>
+            ` : ''}
+          </div>
+        ` : ''}
+      </div>
+    `;
+
+    const bindNum = (id, key) => {
+      $(id).addEventListener('change', (e) => {
+        pushHistory();
+        item[key] = Number(e.target.value) || 0;
+        refreshAll({ inspector: true, dirty: true, groups: { furniture: true } });
+      });
+    };
+    let labelPushed = false;
+    $('ins-label').addEventListener('input', (e) => {
+      if (!labelPushed) { pushHistory(); labelPushed = true; }
+      item.label = e.target.value;
+      refreshAll({ inspector: false, dirty: true, furnitureTransformOnly: item });
+    });
+    bindNum('ins-x', 'x');
+    bindNum('ins-y', 'y');
+    bindNum('ins-w', 'w');
+    bindNum('ins-d', 'd');
+    bindNum('ins-h', 'h');
+    bindNum('ins-rot', 'rot');
+
+    $('ins-rot-45').addEventListener('click', () => {
+      pushHistory();
+      item.rot = ((item.rot || 0) + 45) % 360;
+      refreshAll({ inspector: true, dirty: true, furnitureTransformOnly: item });
+    });
+    $('ins-rot-90').addEventListener('click', () => {
+      pushHistory();
+      item.rot = ((item.rot || 0) + 90) % 360;
+      refreshAll({ inspector: true, dirty: true, furnitureTransformOnly: item });
+    });
+    $('ins-delete').addEventListener('click', () => {
+      pushHistory();
+      preset.furniture = preset.furniture.filter((f) => f.id !== item.id);
+      state.selected = null;
+      refreshAll({ inspector: true, dirty: true, groups: { furniture: true } });
+    });
+    const laptopCb = $('ins-show-laptop');
+    if (laptopCb) {
+      laptopCb.addEventListener('change', (e) => {
+        pushHistory();
+        item.showLaptop = e.target.checked;
+        refreshAll({ inspector: true, dirty: true, groups: { furniture: true } });
+      });
+    }
+    box.querySelectorAll('[data-lamp-slot]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        pushHistory();
+        const slot = btn.dataset.lampSlot;
+        const curr = Array.isArray(item.tableLamps) ? [...item.tableLamps] : [];
+        const idx = curr.indexOf(slot);
+        if (idx >= 0) curr.splice(idx, 1);
+        else curr.push(slot);
+        if (curr.length) item.tableLamps = curr;
+        else delete item.tableLamps;
+        refreshAll({ inspector: true, dirty: true, groups: { furniture: true } });
+      });
+    });
+    const lampsClear = $('ins-lamps-clear');
+    if (lampsClear) {
+      lampsClear.addEventListener('click', () => {
+        pushHistory();
+        delete item.tableLamps;
+        refreshAll({ inspector: true, dirty: true, groups: { furniture: true } });
+      });
+    }
+    const lampLevelSel = $('ins-lamp-level');
+    if (lampLevelSel) {
+      lampLevelSel.addEventListener('change', (e) => {
+        pushHistory();
+        item.lampLevel = e.target.value;
+        refreshAll({ inspector: true, dirty: true, groups: { furniture: true } });
+      });
+    }
+    const insVariantSel = $('ins-variant');
+    if (insVariantSel) {
+      insVariantSel.addEventListener('change', (e) => {
+        pushHistory();
+        const val = e.target.value;
+        if (item.type === 'modular-chair') {
+          for (const f of preset.furniture || []) {
+            if (f.type === 'modular-chair') f.variant = val;
+          }
+        } else if (item.type === 'acoustic-panel') {
+          const defaultTitles = new Set([...Object.values(WALL_FEATURE_VARIANTS), 'Wall Feature']);
+          item.variant = val;
+          if (defaultTitles.has(item.label) && WALL_FEATURE_VARIANTS[val]) {
+            item.label = WALL_FEATURE_VARIANTS[val];
+          }
+        }
+        refreshAll({ inspector: true, dirty: true, groups: { furniture: true } });
+      });
+    }
+    let colorPushed = false;
+    const applyFurnColor = (col, rebuild = true) => {
+      if (!colorPushed) { pushHistory(); colorPushed = true; }
+      const hex = (col || '#B68D65').toUpperCase();
+      if (item.type === 'modular-chair') {
+        for (const f of preset.furniture || []) {
+          if (f.type === 'modular-chair') f.color = hex;
+        }
+      } else {
+        item.color = hex;
+      }
+      const hexEl = $('ins-color-hex');
+      if (hexEl) hexEl.textContent = hex;
+      box.querySelectorAll('#ins-color-swatches [data-furn-color]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.furnColor.toUpperCase() === hex);
+      });
+      refreshAll({ inspector: rebuild, dirty: true, groups: { furniture: true } });
+      if (rebuild) colorPushed = false;
+    };
+    box.querySelectorAll('#ins-color-swatches [data-furn-color]').forEach((btn) => {
+      btn.addEventListener('click', () => applyFurnColor(btn.dataset.furnColor, true));
+    });
+    const insColPicker = $('ins-color-picker');
+    if (insColPicker) {
+      insColPicker.addEventListener('input', (e) => applyFurnColor(e.target.value, false));
+      insColPicker.addEventListener('change', (e) => applyFurnColor(e.target.value, true));
+    }
+  } else if (state.selected.kind === 'electrical') {
+    const item = (preset.electrical || []).find((e) => e.id === state.selected.id);
+    if (!item) {
+      state.selected = null;
+      emptyEl.classList.remove('hidden');
+      box.classList.add('hidden');
+      return;
+    }
+    emptyEl.classList.add('hidden');
+    box.classList.remove('hidden');
+    const isFree = item.wall === 'ceiling';
+    const maxAffCm = Math.round(room.height * 100);
+    const typeOptions = Object.entries(ELEC_CATALOG)
+      .map(([k, v]) => `<option value="${escapeHtml(k)}" ${k === item.type ? 'selected' : ''}>${escapeHtml(v.label)}</option>`)
+      .join('');
+    const wallOptions = ['top', 'bottom', 'left', 'right', 'partition', 'ceiling']
+      .map((w) => `<option value="${escapeHtml(w)}" ${w === item.wall ? 'selected' : ''}>${escapeHtml(w.toUpperCase())}</option>`)
+      .join('');
+
+    const isLight = item.type === 'CL' || item.type === 'WL';
+    const switches = (preset.electrical || []).filter((e) => e.type === 'SW1' || e.type === 'SW2');
+    const switchOptions = `<option value="">None (Direct / Unlinked)</option>` + switches.map((sw) =>
+      `<option value="${escapeHtml(sw.id)}" ${sw.id === item.switchId ? 'selected' : ''}>${escapeHtml(sw.code)} (${escapeHtml(sw.wall.toUpperCase())})</option>`
+    ).join('');
+
+    box.innerHTML = `
+      <div class="panel-group">
+        <h3>Selected Electrical Point</h3>
+        <div class="form-grid">
+          <label class="field"><span>Code</span><input id="ins-code" type="text" value="${escapeHtml(item.code)}" /></label>
+          <label class="field">
+            <span>Status</span>
+            <select id="ins-status">
+              <option value="new" ${item.status !== 'existing' ? 'selected' : ''}>Planned (New)</option>
+              <option value="existing" ${item.status === 'existing' ? 'selected' : ''}>Existing (Keep)</option>
+            </select>
+          </label>
+        </div>
+        <label class="field"><span>Symbol Type</span><select id="ins-type">${typeOptions}</select></label>
+        <div class="form-grid">
+          <label class="field"><span>Wall</span><select id="ins-wall">${wallOptions}</select></label>
+          <label class="field"><span>Height AFF (cm)</span><input id="ins-aff" type="number" step="5" min="0" max="${maxAffCm}" value="${Math.round((item.heightAff ?? 0.3) * 100)}" /></label>
+        </div>
+        ${isFree ? `
+          <div class="form-grid">
+            <label class="field"><span>Ceiling X (m)</span><input id="ins-cx" type="number" step="0.05" value="${(item.x ?? 2).toFixed(2)}" /></label>
+            <label class="field"><span>Ceiling Y (m)</span><input id="ins-cy" type="number" step="0.05" value="${(item.y ?? 1.6).toFixed(2)}" /></label>
+          </div>
+        ` : `
+          <label class="field"><span>Position Along Wall (m)</span><input id="ins-pos" type="number" step="0.05" value="${(item.pos ?? 1).toFixed(2)}" /></label>
+        `}
+        ${isLight ? `
+          <label class="field"><span>Controlled By Switch</span><select id="ins-switch">${switchOptions}</select></label>
+        ` : ''}
+        <label class="field"><span>Circuit ID</span><input id="ins-circuit" type="text" value="${escapeHtml(item.circuit || '')}" /></label>
+        <label class="field"><span>Contractor Notes</span><textarea id="ins-notes" rows="2">${escapeHtml(item.notes || '')}</textarea></label>
+        <button id="ins-delete" class="btn btn-sm btn-danger" type="button" style="width:100%;">Delete Point</button>
+      </div>
+    `;
+
+    let codePushed = false;
+    $('ins-code').addEventListener('input', (e) => {
+      if (!codePushed) { pushHistory(); codePushed = true; }
+      item.code = e.target.value;
+      refreshAll({ inspector: false, dirty: true, groups: { electrical: true } });
+    });
+    $('ins-status').addEventListener('change', (e) => {
+      pushHistory();
+      item.status = e.target.value;
+      refreshAll({ inspector: true, dirty: true, groups: { electrical: true } });
+    });
+    $('ins-type').addEventListener('change', (e) => {
+      pushHistory();
+      item.type = e.target.value;
+      refreshAll({ inspector: true, dirty: true, groups: { electrical: true } });
+    });
+    $('ins-wall').addEventListener('change', (e) => {
+      pushHistory();
+      item.wall = e.target.value;
+      if (item.wall === 'ceiling') {
+        item.x = item.x ?? room.length / 2;
+        item.y = item.y ?? room.width / 2;
+        item.heightAff = room.height;
+      } else {
+        item.pos = item.pos ?? 1.5;
+      }
+      refreshAll({ inspector: true, dirty: true, groups: { electrical: true } });
+    });
+    $('ins-aff').addEventListener('change', (e) => {
+      pushHistory();
+      item.heightAff = clamp((Number(e.target.value) || 0) / 100, 0, room.height);
+      refreshAll({ inspector: true, dirty: true, groups: { electrical: true } });
+    });
+    if (isFree) {
+      $('ins-cx').addEventListener('change', (e) => {
+        pushHistory();
+        item.x = Number(e.target.value) || 0;
+        refreshAll({ inspector: true, dirty: true, groups: { electrical: true } });
+      });
+      $('ins-cy').addEventListener('change', (e) => {
+        pushHistory();
+        item.y = Number(e.target.value) || 0;
+        refreshAll({ inspector: true, dirty: true, groups: { electrical: true } });
+      });
+    } else {
+      $('ins-pos').addEventListener('change', (e) => {
+        pushHistory();
+        item.pos = Number(e.target.value) || 0;
+        refreshAll({ inspector: true, dirty: true, groups: { electrical: true } });
+      });
+    }
+    const switchSel = $('ins-switch');
+    if (switchSel) {
+      switchSel.addEventListener('change', (e) => {
+        pushHistory();
+        if (e.target.value) item.switchId = e.target.value;
+        else delete item.switchId;
+        refreshAll({ inspector: true, dirty: true, groups: { electrical: true } });
+      });
+    }
+    let circuitPushed = false;
+    $('ins-circuit').addEventListener('input', (e) => {
+      if (!circuitPushed) { pushHistory(); circuitPushed = true; }
+      item.circuit = e.target.value;
+      refreshAll({ inspector: false, dirty: true, groups: { electrical: true } });
+    });
+    let notesPushed = false;
+    $('ins-notes').addEventListener('input', (e) => {
+      if (!notesPushed) { pushHistory(); notesPushed = true; }
+      item.notes = e.target.value;
+      refreshAll({ inspector: false, dirty: true, groups: { electrical: true } });
+    });
+    $('ins-delete').addEventListener('click', () => {
+      pushHistory();
+      preset.electrical = preset.electrical.filter((e) => e.id !== item.id);
+      for (const e of preset.electrical) {
+        if (e.switchId === item.id) delete e.switchId;
+      }
+      state.selected = null;
+      refreshAll({ inspector: true, dirty: true, groups: { electrical: true } });
+    });
+  }
+}
+
+export function bindUIEvents() {
+  document.querySelectorAll('#stage-switcher [data-stage]').forEach((btn) => {
+    btn.addEventListener('click', () => setStage(btn.dataset.stage));
+  });
+
+  document.querySelectorAll('.tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  document.querySelectorAll('#view-mode-group button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.viewMode = btn.dataset.view;
+      document.querySelectorAll('#view-mode-group button').forEach((b) => b.classList.toggle('active', b === btn));
+      const ws = $('workspace');
+      ws.className = `workspace view-${state.viewMode}`;
+      if (state.viewer3d) state.viewer3d.resize();
+    });
+  });
+
+  $('preset-select').addEventListener('change', (e) => {
+    pushHistory();
+    state.config.activePresetId = e.target.value;
+    state.selected = null;
+    refreshAll({ inspector: true, dirty: true });
+  });
+
+  document.querySelectorAll('#desk-arrange-palette [data-desk-arrange]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      pushHistory();
+      applyDeskArrangement(btn.dataset.deskArrange);
+      refreshAll({ inspector: true, dirty: true, groups: { furniture: true } });
+    });
+  });
+  $('toggle-desk-laptops').addEventListener('change', (e) => {
+    const preset = getActivePreset();
+    if (!preset) return;
+    pushHistory();
+    for (const f of preset.furniture || []) {
+      if (f.type === 'desk') f.showLaptop = e.target.checked;
+    }
+    refreshAll({ inspector: true, dirty: true, groups: { furniture: true } });
+  });
+
+  document.querySelectorAll('#counseling-seating-palette [data-counseling-seating]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      pushHistory();
+      applyCounselingLayout(btn.dataset.counselingSeating);
+      refreshAll({ inspector: true, dirty: true, groups: { furniture: true } });
+    });
+  });
+
+  $('btn-toggle-sidebar').addEventListener('click', () => {
+    const shell = document.querySelector('.app-shell');
+    const collapsed = shell.classList.toggle('sidebar-collapsed');
+    $('btn-toggle-sidebar').textContent = collapsed ? '» Show Panel' : '« Hide Panel';
+    if (state.viewer3d) state.viewer3d.resize();
+  });
+
+  $('btn-toggle-orientation').addEventListener('click', () => {
+    state.planPortrait = !state.planPortrait;
+    $('btn-toggle-orientation').textContent = state.planPortrait ? 'Orientation: Portrait' : 'Orientation: Landscape';
+    renderPlanSVG($('plan-svg'), { interactive: true });
+  });
+
+  $('btn-toggle-folding').addEventListener('click', () => {
+    const p = getActivePreset();
+    if (p.partition && p.partition.type === 'folding') {
+      pushHistory();
+      p.partition.open = !p.partition.open;
+      refreshAll({ inspector: true, dirty: true, groups: { partition: true } });
+    }
+  });
+
+  document.querySelectorAll('#quick-partition-group [data-part-type]').forEach((btn) => {
+    btn.addEventListener('click', () => setPartitionType(btn.dataset.partType));
+  });
+  $('partition-type').addEventListener('change', (e) => setPartitionType(e.target.value));
+
+  let partSlidePushed = false;
+  $('partition-x').addEventListener('input', (e) => {
+    if (!partSlidePushed) { pushHistory(); partSlidePushed = true; }
+    const p = getActivePreset();
+    p.partition.x = Number(e.target.value);
+    $('partition-x-val').textContent = `${p.partition.x.toFixed(2)} m`;
+    refreshAll({ inspector: false, dirty: true, groups: { partition: true, pendants: true, electrical: true } });
+  });
+  $('partition-x').addEventListener('change', () => {
+    partSlidePushed = false;
+    refreshAll({ inspector: true, dirty: true, groups: { partition: true, pendants: true, electrical: true } });
+  });
+
+  $('btn-snap-column').addEventListener('click', () => {
+    const p = getActivePreset();
+    pushHistory();
+    p.partition.x = getMidColumnX(state.config.room);
+    refreshAll({ inspector: true, dirty: true, groups: { partition: true, pendants: true, electrical: true } });
+  });
+
+  $('partition-frosted').addEventListener('change', (e) => {
+    pushHistory();
+    getActivePreset().partition.frosted = e.target.checked;
+    refreshAll({ inspector: true, dirty: true, groups: { partition: true } });
+  });
+  $('partition-open').addEventListener('change', (e) => {
+    pushHistory();
+    getActivePreset().partition.open = e.target.checked;
+    refreshAll({ inspector: true, dirty: true, groups: { partition: true } });
+  });
+  $('partition-door-frosted').addEventListener('change', (e) => {
+    pushHistory();
+    getActivePreset().partition.doorFrosted = e.target.checked;
+    refreshAll({ inspector: true, dirty: true, groups: { partition: true } });
+  });
+
+  $('toggle-ceiling-pendants').addEventListener('change', (e) => {
+    const p = getActivePreset();
+    pushHistory();
+    p.showPendants = e.target.checked;
+    if (p.pendantHeight == null) p.pendantHeight = 2.10;
+    refreshAll({ inspector: true, dirty: true, groups: { pendants: true } });
+  });
+
+  $('pendant-style').addEventListener('change', (e) => {
+    pushHistory();
+    getActivePreset().pendantStyle = e.target.value;
+    refreshAll({ inspector: true, dirty: true, groups: { pendants: true } });
+  });
+
+  let pendSlidePushed = false;
+  $('pendant-height').addEventListener('input', (e) => {
+    if (!pendSlidePushed) { pushHistory(); pendSlidePushed = true; }
+    const p = getActivePreset();
+    p.pendantHeight = Number(e.target.value);
+    $('pendant-height-val').textContent = `${p.pendantHeight.toFixed(2)} m`;
+    refreshAll({ inspector: false, dirty: true, groups: { pendants: true } });
+  });
+  $('pendant-height').addEventListener('change', () => {
+    pendSlidePushed = false;
+    refreshAll({ inspector: true, dirty: true, groups: { pendants: true } });
+  });
+
+  document.querySelectorAll('#wall-swatches .swatch').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      pushHistory();
+      state.config.finishes.wallColor = btn.dataset.color;
+      refreshAll({ inspector: true, dirty: true, groups: { room: true, partition: true } });
+    });
+  });
+
+  let wallColPushed = false;
+  $('wall-color-picker').addEventListener('input', (e) => {
+    if (!wallColPushed) { pushHistory(); wallColPushed = true; }
+    const col = (e.target.value || '#E8E2D5').toUpperCase();
+    state.config.finishes.wallColor = col;
+    $('wall-color-hex').textContent = col;
+    document.querySelectorAll('#wall-swatches .swatch').forEach((btn) => {
+      btn.classList.toggle('active', (btn.dataset.color || '').toUpperCase() === col);
+    });
+    refreshAll({ inspector: false, dirty: true, groups: { room: true, partition: true } });
+  });
+  $('wall-color-picker').addEventListener('change', () => {
+    wallColPushed = false;
+    refreshAll({ inspector: true, dirty: true, groups: { room: true, partition: true } });
+  });
+
+  $('floor-type').addEventListener('change', (e) => {
+    pushHistory();
+    state.config.finishes.floorType = e.target.value;
+    refreshAll({ inspector: true, dirty: true, groups: { room: true } });
+  });
+
+  const ensureSp = () => {
+    const p = getActivePreset();
+    p.soundproofing = p.soundproofing || { walls: [], ceilingClouds: false, doorAcoustic: false, windowAcoustic: false };
+    p.soundproofing.walls = p.soundproofing.walls || [];
+    return p;
+  };
+  const bindSpWall = (id, wallName) => {
+    $(id).addEventListener('change', (e) => {
+      pushHistory();
+      const p = ensureSp();
+      const set = new Set(p.soundproofing.walls);
+      if (e.target.checked) set.add(wallName);
+      else set.delete(wallName);
+      p.soundproofing.walls = [...set];
+      refreshAll({ inspector: true, dirty: true, groups: { room: true } });
+    });
+  };
+  bindSpWall('scope-sp-top', 'top');
+  bindSpWall('scope-sp-bottom', 'bottom');
+  bindSpWall('scope-sp-left', 'left');
+  $('scope-ceiling-clouds').addEventListener('change', (e) => {
+    pushHistory();
+    ensureSp().soundproofing.ceilingClouds = e.target.checked;
+    refreshAll({ inspector: true, dirty: true, groups: { room: true } });
+  });
+  $('scope-door-window').addEventListener('change', (e) => {
+    pushHistory();
+    const p = ensureSp();
+    p.soundproofing.doorAcoustic = e.target.checked;
+    p.soundproofing.windowAcoustic = e.target.checked;
+    refreshAll({ inspector: true, dirty: true, groups: { room: true } });
+  });
+
+  document.querySelectorAll('[data-add-furniture]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      pushHistory();
+      const type = btn.dataset.addFurniture;
+      const def = FURNITURE_DEFAULTS[type];
+      const preset = getActivePreset();
+      const id = `f-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+      const item = {
+        id,
+        type,
+        label: def.label,
+        x: round2(clamp(state.config.room.length * 0.45 - def.w / 2, 1.15, state.config.room.length - def.w - 0.15)),
+        y: round2(clamp(state.config.room.width * 0.5 - def.d / 2, 0.15, state.config.room.width - def.d - 0.15)),
+        w: def.w,
+        d: def.d,
+        h: def.h,
+        rot: 0,
+        color: def.color
+      };
+      if (type === 'modular-chair') {
+        const chairDefs = getModularChairDefaults(preset);
+        item.variant = chairDefs.variant;
+        item.color = chairDefs.color;
+      }
+      clampFurnitureToRoom(item, state.config.room);
+      preset.furniture.push(item);
+      selectItem('furniture', id);
+      switchTab('inspector');
+      refreshAll({ inspector: true, dirty: true, groups: { furniture: true } });
+    });
+  });
+
+  const bindLayer = (id, key) => {
+    $(id).addEventListener('change', (e) => {
+      state.layers[key] = e.target.checked;
+      refreshAll({
+        inspector: false,
+        dirty: false,
+        groups: key === 'electrical3d' ? { electrical: true } : {}
+      });
+    });
+  };
+  bindLayer('layer-electrical', 'electrical');
+  bindLayer('layer-dimensions', 'dimensions');
+  bindLayer('layer-zones', 'zones');
+  bindLayer('layer-furniture', 'furniture');
+  bindLayer('layer-3d-electrical', 'electrical3d');
+
+  document.querySelectorAll('[data-place-elec]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const t = btn.dataset.placeElec;
+      setPlacementType(state.placementType === t ? null : t);
+    });
+  });
+  $('btn-cancel-place').addEventListener('click', () => setPlacementType(null));
+  $('btn-clear-electrical').addEventListener('click', () => {
+    const preset = getActivePreset();
+    if (!preset || !preset.electrical || !preset.electrical.length) return;
+    if (!confirm(`Clear all ${preset.electrical.length} electrical points from "${preset.name}" to design from scratch?`)) return;
+    pushHistory();
+    preset.electrical = [];
+    setPlacementType(null);
+    if (state.selected && state.selected.kind === 'electrical') state.selected = null;
+    refreshAll({ inspector: true, dirty: true, groups: { electrical: true } });
+    showToast('Cleared all electrical points.', 'info');
+  });
+
+  $('btn-apply-room').addEventListener('click', () => {
+    pushHistory();
+    const r = state.config.room;
+    r.length = clamp(Number($('room-length').value) || r.length, 4, 20);
+    r.straightWallSketched = Number($('room-straight-sketch').value) || r.straightWallSketched;
+    r.width = clamp(Number($('room-width').value) || r.width, 2, 10);
+    r.height = clamp(Number($('room-height').value) || r.height, 2.0, 5.0);
+    r.door.width = clamp(Number($('room-door-w').value) || r.door.width, 0.6, r.width - 0.3);
+    r.door.height = clamp(Number($('room-door-h').value) || r.door.height, 1.8, r.height - 0.1);
+    r.door.offsetFromTop = round2(clamp(r.door.offsetFromTop, 0.05, Math.max(0.05, r.width - r.door.width - 0.05)));
+    r.window.sillHeight = clamp(Number($('room-win-sill').value) || r.window.sillHeight, 0.2, r.height - 0.5);
+    r.window.width = clamp(Number($('room-win-w').value) || r.width, 0.8, r.width);
+    r.window.offsetFromTop = round2(Math.max(0, (r.width - r.window.width) / 2));
+    r.window.height = round2(Math.max(0.5, r.height - r.window.sillHeight));
+
+    const bottomBeam = (r.beams || []).find((b) => b.id === 'beam-bottom');
+    if (bottomBeam) {
+      bottomBeam.w = r.length;
+      bottomBeam.y = round2(r.width - bottomBeam.d);
+    }
+    for (const col of r.columns || []) {
+      col.y = round2(r.width - col.d);
+      col.x = round2(clamp(col.x, 0, Math.max(0, r.length - col.w)));
+    }
+    refreshAll({ inspector: true, dirty: true });
+    showToast('Updated room shell dimensions.', 'success');
+  });
+
+  document.querySelectorAll('#cam-presets button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (state.viewer3d) state.viewer3d.setCameraPreset(btn.dataset.cam);
+    });
+  });
+
+  document.querySelectorAll('#lens-presets button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#lens-presets button').forEach((b) => b.classList.toggle('active', b === btn));
+      if (state.viewer3d) state.viewer3d.setLensFov(Number(btn.dataset.fov));
+    });
+  });
+
+  $('btn-toggle-theme').addEventListener('click', () => {
+    setTheme(state.theme === 'dark' ? 'light' : 'dark');
+  });
+
+  $('btn-undo').addEventListener('click', () => {
+    if (undo()) refreshAll({ inspector: true, dirty: true });
+  });
+  $('btn-redo').addEventListener('click', () => {
+    if (redo()) refreshAll({ inspector: true, dirty: true });
+  });
+
+  $('btn-quick-snapshot').addEventListener('click', () => {
+    const shell = document.querySelector('.app-shell');
+    if (shell && shell.classList.contains('sidebar-collapsed')) {
+      shell.classList.remove('sidebar-collapsed');
+      $('btn-toggle-sidebar').textContent = '« Hide Panel';
+      if (state.viewer3d) state.viewer3d.resize();
+    }
+    switchTab('snapshots');
+    const authorInput = $('snap-author');
+    const nameInput = $('snap-name');
+    if (authorInput && !authorInput.value.trim()) authorInput.focus();
+    else if (nameInput) nameInput.focus();
+  });
+
+  const onSnapshotApplied = () => refreshAll({ inspector: true, dirty: true });
+  $('btn-save-snapshot').addEventListener('click', createSnapshot);
+  $('snap-author-filter').addEventListener('change', (e) => {
+    state.snapshotAuthorFilter = e.target.value;
+    renderSnapshotsUI(onSnapshotApplied);
+  });
+  $('btn-export-snapshots').addEventListener('click', exportSnapshots);
+  $('btn-import-snapshots').addEventListener('click', () => {
+    $('snap-import-file').click();
+  });
+  $('snap-import-file').addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (file) importSnapshots(file, onSnapshotApplied);
+    e.target.value = '';
+  });
+
+  $('btn-save').addEventListener('click', saveConfig);
+  const exportCfgBtn = $('btn-export-config');
+  if (exportCfgBtn) exportCfgBtn.addEventListener('click', exportConfigJson);
+  const resetDraftBtn = $('btn-reset-draft');
+  if (resetDraftBtn) {
+    resetDraftBtn.addEventListener('click', () => {
+      if (!confirm('Discard your browser-saved changes and restore the published online layout?')) return;
+      if (resetLocalDraft()) {
+        refreshAll({ inspector: true, dirty: false });
+      }
+    });
+  }
+
+  $('btn-export-svg').addEventListener('click', exportSVG);
+  $('btn-print').addEventListener('click', () => {
+    buildPrintPack();
+    window.print();
+  });
+
+  window.addEventListener('beforeprint', buildPrintPack);
+
+  window.addEventListener('beforeunload', (e) => {
+    if (state.dirty) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+
+  window.addEventListener('keydown', (e) => {
+    const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+    const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select';
+    const mod = e.ctrlKey || e.metaKey;
+
+    if (mod && e.key.toLowerCase() === 's') {
+      e.preventDefault();
+      saveConfig();
+      return;
+    }
+
+    if (e.key === 'Escape') {
+      if (state.placementType) {
+        setPlacementType(null);
+      } else if (state.selected && !isTyping) {
+        selectItem(null, null);
+      }
+      return;
+    }
+
+    if (isTyping) return;
+
+    if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+      e.preventDefault();
+      if (undo()) refreshAll({ inspector: true, dirty: true });
+      return;
+    }
+    if (mod && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) {
+      e.preventDefault();
+      if (redo()) refreshAll({ inspector: true, dirty: true });
+      return;
+    }
+
+    if ((e.key === 'Delete' || e.key === 'Backspace') && state.selected) {
+      e.preventDefault();
+      const preset = getActivePreset();
+      if (!preset) return;
+      pushHistory();
+      if (state.selected.kind === 'furniture') {
+        preset.furniture = preset.furniture.filter((f) => f.id !== state.selected.id);
+        state.selected = null;
+        refreshAll({ inspector: true, dirty: true, groups: { furniture: true } });
+      } else if (state.selected.kind === 'electrical') {
+        const delId = state.selected.id;
+        preset.electrical = preset.electrical.filter((p) => p.id !== delId);
+        for (const p of preset.electrical) {
+          if (p.switchId === delId) delete p.switchId;
+        }
+        state.selected = null;
+        refreshAll({ inspector: true, dirty: true, groups: { electrical: true } });
+      }
+      return;
+    }
+
+    if (e.key.toLowerCase() === 'r' && state.selected && state.selected.kind === 'furniture') {
+      const preset = getActivePreset();
+      const item = preset && (preset.furniture || []).find((f) => f.id === state.selected.id);
+      if (!item) return;
+      e.preventDefault();
+      pushHistory();
+      item.rot = ((item.rot || 0) + 45) % 360;
+      refreshAll({ inspector: true, dirty: true, furnitureTransformOnly: item });
+    }
+  });
+}
