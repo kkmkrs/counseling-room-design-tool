@@ -68,16 +68,6 @@ export const DESK_INSIGHTS = {
   'workshop-6': 'Aligns both desks end-to-end into an elongated workshop table so 6 participants sit with generous wall clearance behind every chair.'
 };
 
-export const COUNSELING_INSIGHTS = {
-  'one-to-one-angled': 'Places client sofa against the solid straight wall with a bedside end table (refuge + exit awareness) and therapist at a gentle 120° angle with a window-side session table and open center flow.',
-  'window-lounge': 'Backs a compact 1.50 m sofa to the glass-brick partition facing natural daylight, flanked by two angled window armchairs, centered window plant, and full 1.32 m bookcase.',
-  'couples-family': 'Maintains an equal ~1.4 m triad spacing between the client sofa and two angled armchairs so partners/co-therapists share balanced sightlines without competing for the light.',
-  'equal-triad': 'Replaces the sofa with 3 identical armchairs in a side-lit equilateral triangle—removing subtle power hierarchy for teen, peer, or triad sessions.',
-  'group-circle-5': 'Uses existing lounge seating plus 2 modular chairs on the lateral arcs for a cohesive 6-person support circle with continuous peripheral safety and clear entry.',
-  'alcove-refuge': 'Tucks the sofa into the stepped column alcove for maximum enclosure and security while facing calm indirect reflection and gentle angled therapist seating.',
-  'creative-play-lounge': 'Moves the coffee table aside to clear the central 2.3×2.1 m sunlit rug for expressive arts, sandtray, floor cushions, or somatic grounding.'
-};
-
 export const THEME_STORAGE_KEY = 'counseling_room_theme_v2';
 export const SNAPSHOT_STORAGE_KEY = 'counseling_room_snapshots_v1';
 export const SNAPSHOT_AUTHOR_KEY = 'counseling_room_author_v1';
@@ -85,5 +75,6 @@ export const LOCAL_CONFIG_STORAGE_KEY = 'counseling_room_config_draft_v1';
 export const LOCAL_DRAFT_STORAGE_KEY = 'counseling_room_draft_v2';
 export const TUTORIAL_SEEN_KEY = 'counseling_room_tour_v1';
 
+export const EMPTY_ROOM_PRESET_ID = 'option-0-empty';
 export const PROPOSAL_PRESET_ID = 'active-proposal-layout';
 export const SHARED_PRESET_ID = 'shared-link-layout';

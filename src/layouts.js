@@ -272,6 +272,38 @@ export function applyDeskArrangement(mode) {
   preset.deskArrangement = mode;
 }
 
+function removeFurnitureWhere(preset, predicate) {
+  const list = preset.furniture || [];
+  const next = [];
+  const removedIds = new Set();
+  for (const f of list) {
+    if (predicate(f)) removedIds.add(f.id);
+    else next.push(f);
+  }
+  preset.furniture = next;
+  if (state.selected && state.selected.kind === 'furniture' && removedIds.has(state.selected.id)) {
+    state.selected = null;
+  }
+  return removedIds.size;
+}
+
+/**
+ * Remove Tier 1 core workspace furniture (desks and front chairs) while keeping perimeter dressing intact.
+ */
+export function clearDeskArrangement() {
+  const preset = getActivePreset();
+  const room = state.config && state.config.room;
+  if (!preset || !room) return 0;
+  const part = preset.partition || { type: 'none', x: 5.06 };
+  const frontLen = part.type !== 'none' ? clamp(part.x, 3.0, room.length - 1.5) : 5.06;
+  const removed = removeFurnitureWhere(
+    preset,
+    (f) => f.type === 'desk' || ((f.type === 'modular-chair' || f.type === 'office-chair') && f.x < frontLen + 0.2)
+  );
+  preset.deskArrangement = null;
+  return removed;
+}
+
 export function applyCounselingLayout(mode) {
   const { room } = state.config;
   const preset = getActivePreset();
@@ -538,4 +570,24 @@ export function applyCounselingLayout(mode) {
     if (item.x >= splitX - 0.2) clampFurnitureToRoom(item, room);
   }
   preset.counselingSeating = mode;
+}
+
+const COUNSELING_CORE_TYPES = new Set(['sofa', 'armchair', 'coffee-table', 'modular-chair']);
+
+/**
+ * Remove Tier 1 core counseling furniture (sofa, armchairs, coffee/end tables, back group chairs).
+ */
+export function clearCounselingLayout() {
+  const preset = getActivePreset();
+  const room = state.config && state.config.room;
+  if (!preset || !room) return 0;
+  const L = room.length;
+  const part = preset.partition || { type: 'none', x: 5.06 };
+  const splitX = part.type !== 'none' ? clamp(part.x, 1.5, L - 1.5) : round2(L * 0.59);
+  const removed = removeFurnitureWhere(
+    preset,
+    (f) => f.x >= splitX - 0.1 && COUNSELING_CORE_TYPES.has(f.type)
+  );
+  preset.counselingSeating = null;
+  return removed;
 }

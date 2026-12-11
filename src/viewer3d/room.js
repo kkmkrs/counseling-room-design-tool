@@ -197,7 +197,7 @@ export function rebuildPartition(THREE, ctx) {
   const foldingPanels = [];
   const part = preset.partition;
   if (!part || part.type === 'none') {
-    return { foldingPanels, foldTarget: 0, partWallMatRef: null };
+    return { foldingPanels, foldTarget: 0, partWallMatRef: null, partitionDoorPivot: null };
   }
 
   const { room } = config;
@@ -277,6 +277,7 @@ export function rebuildPartition(THREE, ctx) {
   };
 
   let foldTarget = 0;
+  let partitionDoorPivot = null;
 
   if (part.type === 'folding') {
     if (bulkheadH > 0.01) {
@@ -316,7 +317,8 @@ export function rebuildPartition(THREE, ctx) {
     if (room.height - doorH > 0.01) {
       partGroup.add(buildBox(THREE, 0.08, room.height - doorH, doorW, wallMat, x, doorH + (room.height - doorH) / 2, doorZ + doorW / 2));
     }
-    partGroup.add(buildPartitionDoorLeaf(doorZ, doorW, doorH, 0.04, Boolean(part.doorFrosted)));
+    partitionDoorPivot = buildPartitionDoorLeaf(doorZ, doorW, doorH, 0.04, Boolean(part.doorFrosted));
+    partGroup.add(partitionDoorPivot);
 
     const span2 = bottomZ - (doorZ + doorW);
     const zCenter2 = doorZ + doorW + span2 / 2;
@@ -340,7 +342,8 @@ export function rebuildPartition(THREE, ctx) {
     if (room.height - doorH > 0.01) {
       partGroup.add(buildBox(THREE, 0.10, room.height - doorH, doorW, wallMat, x, doorH + (room.height - doorH) / 2, doorZ + doorW / 2));
     }
-    partGroup.add(buildPartitionDoorLeaf(doorZ, doorW, doorH, 0.045, Boolean(part.doorFrosted)));
+    partitionDoorPivot = buildPartitionDoorLeaf(doorZ, doorW, doorH, 0.045, Boolean(part.doorFrosted));
+    partGroup.add(partitionDoorPivot);
     partGroup.add(buildBox(THREE, 0.10, room.height, 0.05, wallMat, x, room.height / 2, doorZ + doorW + 0.025));
 
     const gridStart = doorZ + doorW + 0.05;
@@ -385,7 +388,7 @@ export function rebuildPartition(THREE, ctx) {
     }
   }
 
-  return { foldingPanels, foldTarget, partWallMatRef: wallMat };
+  return { foldingPanels, foldTarget, partWallMatRef: wallMat, partitionDoorPivot };
 }
 
 export function rebuildPendants(THREE, ctx) {

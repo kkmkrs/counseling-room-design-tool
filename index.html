@@ -170,6 +170,7 @@
           <div class="template-field-head">
             <span>Active Template</span>
             <div class="template-field-actions">
+              <button id="btn-empty-room" class="btn-link" type="button" title="Start over with an empty room (Option 0)">Empty Room</button>
               <button id="btn-reset-template" class="btn-link hidden" type="button" title="Restore this template to its clean baseline">Reset</button>
               <button id="btn-close-sidebar-mobile" class="btn-icon mobile-only" type="button" aria-label="Close sidebar" title="Close">×</button>
             </div>
@@ -273,19 +274,21 @@
                 </label>
                 <div class="btn-row">
                   <button id="btn-snap-column" class="btn btn-sm" type="button">Snap to Column (5.06 m)</button>
+                </div>
+                <div class="checkbox-stack">
                   <label class="checkbox-inline" id="partition-frosted-wrap">
                     <input id="partition-frosted" type="checkbox" checked />
                     Frosted Glass
                   </label>
+                  <label class="checkbox-inline" id="partition-open-wrap">
+                    <input id="partition-open" type="checkbox" />
+                    Folded Open
+                  </label>
+                  <label class="checkbox-inline" id="partition-door-frosted-wrap">
+                    <input id="partition-door-frosted" type="checkbox" />
+                    Frosted Glass Door
+                  </label>
                 </div>
-                <label class="checkbox-inline" id="partition-open-wrap">
-                  <input id="partition-open" type="checkbox" />
-                  Folded Open
-                </label>
-                <label class="checkbox-inline" id="partition-door-frosted-wrap">
-                  <input id="partition-door-frosted" type="checkbox" />
-                  Frosted Glass Door
-                </label>
               </div>
             </div>
           </details>
@@ -578,6 +581,12 @@
             <button type="button" data-cam="counseling">Counseling</button>
             <button type="button" data-cam="workspace">Workspace</button>
             <button type="button" data-cam="top">Top</button>
+            <span class="cam-dock-divider" aria-hidden="true"></span>
+            <button type="button" id="btn-walkthrough" class="cam-walk-btn" aria-pressed="false" title="Play eye-level walkthrough through the room">
+              <svg class="icon-play" width="11" height="11" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M2.5 1.75 10.25 6 2.5 10.25Z" /></svg>
+              <svg class="icon-stop" width="10" height="10" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><rect x="2" y="2" width="8" height="8" rx="1.2" /></svg>
+              <span class="walk-label">Walk</span>
+            </button>
           </div>
         </div>
       </section>

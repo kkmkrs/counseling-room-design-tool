@@ -83,8 +83,36 @@
     "floorType": "terrazzo",
     "woodTone": "#B68D65"
   },
-  "activePresetId": "option-b-partition",
+  "activePresetId": "option-a-folding",
   "presets": [
+    {
+      "id": "option-0-empty",
+      "name": "Option 0: Empty Room",
+      "description": "Empty as-measured room shell with terrazzo floor, structural columns, and ceiling beams — clean slate for new proposals.",
+      "soundproofing": {
+        "walls": [],
+        "ceilingClouds": false,
+        "doorAcoustic": false,
+        "windowAcoustic": false
+      },
+      "partition": {
+        "type": "none",
+        "x": 5.06,
+        "open": false
+      },
+      "furniture": [],
+      "electrical": [],
+      "showPendants": false,
+      "pendantStyle": "linen-dome",
+      "pendantHeight": 2.1,
+      "deskArrangement": null,
+      "counselingSeating": null,
+      "finishes": {
+        "wallColor": "#E8E2D5",
+        "floorType": "terrazzo",
+        "woodTone": "#B68D65"
+      }
+    },
     {
       "id": "option-a-folding",
       "name": "Option 1: Job Prep Wall + Open Rug Counseling (Folding Wall)",
@@ -2141,34 +2169,6 @@
       "pendantHeight": 2.1,
       "finishes": {
         "wallColor": "#F4EFE6",
-        "floorType": "terrazzo",
-        "woodTone": "#B68D65"
-      }
-    },
-    {
-      "id": "option-d-existing",
-      "name": "Option 5: Blank Room Shell",
-      "description": "Empty as-measured room shell with terrazzo floor, structural columns, and ceiling beams — clean slate for new proposals.",
-      "soundproofing": {
-        "walls": [],
-        "ceilingClouds": false,
-        "doorAcoustic": false,
-        "windowAcoustic": false
-      },
-      "partition": {
-        "type": "none",
-        "x": 5.06,
-        "open": false
-      },
-      "furniture": [],
-      "electrical": [],
-      "showPendants": false,
-      "pendantStyle": "linen-dome",
-      "pendantHeight": 2.1,
-      "deskArrangement": null,
-      "counselingSeating": null,
-      "finishes": {
-        "wallColor": "#E8E2D5",
         "floorType": "terrazzo",
         "woodTone": "#B68D65"
       }

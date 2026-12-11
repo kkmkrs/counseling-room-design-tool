@@ -1,6 +1,7 @@
 import {
   LOCAL_CONFIG_STORAGE_KEY,
   LOCAL_DRAFT_STORAGE_KEY,
+  EMPTY_ROOM_PRESET_ID,
   PROPOSAL_PRESET_ID,
   SHARED_PRESET_ID
 } from './constants.js';
@@ -336,6 +337,35 @@ export function resetActiveTemplate() {
   return true;
 }
 
+export function startEmptyRoom() {
+  if (!state.config || !state.publishedConfig) return false;
+  const baseline = (state.publishedConfig.presets || []).find((p) => p.id === EMPTY_ROOM_PRESET_ID);
+  if (!baseline) return false;
+  pushHistory();
+  const idx = state.config.presets.findIndex((p) => p.id === EMPTY_ROOM_PRESET_ID);
+  if (idx >= 0) {
+    state.config.presets[idx] = cloneData(baseline);
+  } else {
+    state.config.presets.unshift(cloneData(baseline));
+  }
+  state.modifiedPresetIds.delete(EMPTY_ROOM_PRESET_ID);
+  state.unsavedPresetIds.delete(EMPTY_ROOM_PRESET_ID);
+  state.config.activePresetId = EMPTY_ROOM_PRESET_ID;
+  state.activeSnapshotId = null;
+  state.selected = null;
+
+  if (!state.hasBackend) {
+    try {
+      writeOnlineDraftStorage();
+    } catch {
+      // Ignore storage issues
+    }
+  }
+  setDirty(state.unsavedPresetIds.size > 0 || state.roomUnsaved);
+  showToast('Switched to Empty Room (Ctrl+Z to undo).', 'info');
+  return true;
+}
+
 export async function saveConfig({ onOpenProposals } = {}) {
   if (!state.config) return;
   const active = getActivePreset();
@@ -357,14 +387,14 @@ export async function saveConfig({ onOpenProposals } = {}) {
     return;
   }
 
-  if (active.id === 'option-d-existing') {
+  if (active.id === EMPTY_ROOM_PRESET_ID) {
     const hasEdits =
       (active.furniture && active.furniture.length > 0) ||
       (active.electrical && active.electrical.length > 0) ||
       (active.partition && active.partition.type !== 'none');
     if (hasEdits) {
       const saveAsProposal = confirm(
-        'Option 5 is the Blank Room Shell template.\n\nClick OK to save this as a new Proposal instead (recommended), or Cancel to abort overwriting Blank Room Shell.'
+        'Option 0 is the Empty Room template.\n\nClick OK to save this as a new Proposal instead (recommended), or Cancel to abort overwriting Empty Room.'
       );
       if (saveAsProposal && onOpenProposals) {
         onOpenProposals();

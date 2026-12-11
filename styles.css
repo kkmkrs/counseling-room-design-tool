@@ -711,6 +711,7 @@ body[data-stage="engineer"] .design-only-inline {
   color: var(--ink);
   font-size: 12.5px;
   font-weight: 600;
+  text-overflow: ellipsis;
   cursor: pointer;
 }
 
@@ -911,24 +912,37 @@ body[data-stage="engineer"] .design-only-inline {
 .zone-stats {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  gap: 0;
 }
 
 .zone-stat-card {
-  background: var(--surface-alt);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 6px 8px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 2px 6px 2px 2px;
+  cursor: default;
+}
+
+.zone-stat-card + .zone-stat-card {
+  border-left: 1px solid var(--border);
+  padding-left: 10px;
+  padding-right: 2px;
 }
 
 .zone-stat-card span {
   display: block;
-  font-size: 10.5px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
   color: var(--muted);
+  margin-bottom: 2px;
 }
 
 .zone-stat-card strong {
   font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1028,6 +1042,13 @@ body[data-stage="engineer"] .design-only-inline {
   gap: 6px;
   font-size: 12px;
   cursor: pointer;
+}
+
+.checkbox-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
 }
 
 /* Swatches */
@@ -1514,6 +1535,35 @@ body[data-theme="dark"] .canvas-stage {
   color: var(--accent-ink);
 }
 
+.cam-dock-divider {
+  width: 1px;
+  height: 16px;
+  background: var(--border);
+  margin: 0 2px;
+  flex-shrink: 0;
+}
+
+.cam-dock .cam-walk-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink);
+}
+
+.cam-dock .cam-walk-btn.active {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.cam-dock .cam-walk-btn .icon-stop,
+.cam-dock .cam-walk-btn.is-playing .icon-play {
+  display: none;
+}
+
+.cam-dock .cam-walk-btn.is-playing .icon-stop {
+  display: inline-block;
+}
+
 /* Elevations & Schedule Pane */
 .elevations-scroll {
   flex: 1;
@@ -1953,7 +2003,6 @@ body[data-theme="dark"] .badge-existing {
 }
 
 .tour-footer {
-.template-field-head {
   display: flex;
   align-items: center;
   justify-content: space-between;

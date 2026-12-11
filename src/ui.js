@@ -5,6 +5,7 @@ import {
   CHAIR_VARIANTS,
   FURNITURE_COLOR_SWATCHES,
   THEME_STORAGE_KEY,
+  EMPTY_ROOM_PRESET_ID,
   PROPOSAL_PRESET_ID,
   SHARED_PRESET_ID
 } from './constants.js';
@@ -21,6 +22,7 @@ import {
   markPresetModified,
   markRoomModified,
   resetActiveTemplate,
+  startEmptyRoom,
   registerSaveProposalHandler,
   setDirty,
   pushHistory,
@@ -31,7 +33,12 @@ import {
   exportConfigJson,
   resetLocalDraft
 } from './state.js';
-import { applyDeskArrangement, applyCounselingLayout } from './layouts.js';
+import {
+  applyDeskArrangement,
+  applyCounselingLayout,
+  clearDeskArrangement,
+  clearCounselingLayout
+} from './layouts.js';
 import { renderPlanSVG, exportSVG } from './plan2d.js';
 import {
   renderElevationsSVG,
@@ -154,6 +161,21 @@ export function setTheme(theme, { persist = true } = {}) {
   if (state.config) {
     renderPlanSVG($('plan-svg'), { interactive: true });
     renderElevationsSVG($('elevations-svg'));
+  }
+}
+
+export function updateWalkthroughButton(active) {
+  const btn = $('btn-walkthrough');
+  if (btn) {
+    btn.classList.toggle('active', active);
+    btn.classList.toggle('is-playing', active);
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    btn.title = active ? 'Stop walkthrough (Esc)' : 'Play eye-level walkthrough through the room';
+    const label = btn.querySelector('.walk-label');
+    if (label) label.textContent = active ? 'Stop' : 'Walk';
+  }
+  if (active) {
+    document.querySelectorAll('#cam-presets button[data-cam]').forEach((b) => b.classList.remove('active'));
   }
 }
 
@@ -310,6 +332,20 @@ export function setPartitionType(type) {
   refreshAll({ inspector: true, dirty: true, groups: { partition: true, pendants: true, electrical: true } });
 }
 
+function syncPaletteButtons(selector, activeVal) {
+  document.querySelectorAll(selector).forEach((btn) => {
+    const key = btn.dataset.deskArrange || btn.dataset.counselingSeating;
+    const isActive = Boolean(activeVal && key === activeVal);
+    btn.classList.toggle('active', isActive);
+    btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+    if (btn.dataset.baseTitle === undefined) {
+      btn.dataset.baseTitle = btn.title || '';
+    }
+    const base = btn.dataset.baseTitle;
+    btn.title = isActive ? (base ? `${base} (click again to clear)` : 'Click again to clear') : base;
+  });
+}
+
 export function renderSidebarUI() {
   if (!state.config) return;
   const { room, presets } = state.config;
@@ -344,27 +380,25 @@ export function renderSidebarUI() {
     if (p.id === preset.id) opt.selected = true;
     sel.appendChild(opt);
   }
+  const emptyRoomBtn = $('btn-empty-room');
+  if (emptyRoomBtn) {
+    emptyRoomBtn.classList.toggle('hidden', preset.id === EMPTY_ROOM_PRESET_ID);
+  }
   const resetTplBtn = $('btn-reset-template');
   if (resetTplBtn) {
     resetTplBtn.classList.toggle('hidden', !(isBuiltInPreset(preset.id) && isPresetModified(preset.id)));
   }
 
-  const presetDescEl = $('preset-description');
-  if (presetDescEl) presetDescEl.textContent = preset.description || '';
-
-  document.querySelectorAll('#desk-arrange-palette [data-desk-arrange]').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.deskArrange === preset.deskArrangement);
-  });
+  syncPaletteButtons('#desk-arrange-palette [data-desk-arrange]', preset.deskArrangement || null);
   const deskLaptopToggle = $('toggle-desk-laptops');
   if (deskLaptopToggle) {
     const frontDesks = (preset.furniture || []).filter((f) => f.type === 'desk');
+    deskLaptopToggle.disabled = frontDesks.length === 0;
     deskLaptopToggle.checked = frontDesks.length > 0 && frontDesks.some((d) => d.showLaptop !== false);
   }
 
   const activeLiving = preset.counselingSeating || null;
-  document.querySelectorAll('#counseling-seating-palette [data-counseling-seating]').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.counselingSeating === activeLiving);
-  });
+  syncPaletteButtons('#counseling-seating-palette [data-counseling-seating]', activeLiving);
 
   const part = preset.partition || { type: 'none', x: getMidColumnX(room) };
   const statsEl = $('zone-stats');
@@ -379,8 +413,6 @@ export function renderSidebarUI() {
   }
 
   const pType = part.type || 'none';
-  const partSelect = $('partition-type');
-  if (partSelect) partSelect.value = pType;
   document.querySelectorAll('#quick-partition-group [data-part-type]').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.partType === pType);
   });
@@ -410,7 +442,9 @@ export function renderSidebarUI() {
   };
   const isEmptyRoom = (preset.furniture || []).length === 0;
   const badgeDesk = $('badge-desk-mode');
-  if (badgeDesk) badgeDesk.textContent = deskTitles[preset.deskArrangement] || (isEmptyRoom ? 'Empty' : 'Custom');
+  if (badgeDesk) {
+    badgeDesk.textContent = deskTitles[preset.deskArrangement] || (isEmptyRoom ? 'Empty' : (!preset.deskArrangement ? 'None' : 'Custom'));
+  }
 
   const counselTitles = {
     'one-to-one-angled': '1:1 (120°)',
@@ -422,7 +456,9 @@ export function renderSidebarUI() {
     'creative-play-lounge': 'Open Rug'
   };
   const badgeCounsel = $('badge-counseling-mode');
-  if (badgeCounsel) badgeCounsel.textContent = counselTitles[preset.counselingSeating] || (isEmptyRoom ? 'Empty' : 'Custom');
+  if (badgeCounsel) {
+    badgeCounsel.textContent = counselTitles[preset.counselingSeating] || (isEmptyRoom ? 'Empty' : (!preset.counselingSeating ? 'None' : 'Custom'));
+  }
 
   const partLabels = {
     folding: 'Folding',
@@ -1037,9 +1073,28 @@ export function bindUIEvents() {
     });
   }
 
+  const emptyRoomBtn = $('btn-empty-room');
+  if (emptyRoomBtn) {
+    emptyRoomBtn.addEventListener('click', () => {
+      if (isPresetModified(EMPTY_ROOM_PRESET_ID)) {
+        if (!confirm('Clear your previous edits in Option 0: Empty Room and start from a blank room?')) return;
+      }
+      if (startEmptyRoom()) {
+        refreshAll({ inspector: true, dirty: false });
+      }
+    });
+  }
+
   document.querySelectorAll('#desk-arrange-palette [data-desk-arrange]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      const preset = getActivePreset();
       pushHistory();
+      if (preset && preset.deskArrangement === btn.dataset.deskArrange) {
+        clearDeskArrangement();
+        refreshAll({ inspector: true, dirty: true, groups: { furniture: true } });
+        showToast('Cleared workspace desks & chairs (Ctrl+Z to undo).', 'info');
+        return;
+      }
       applyDeskArrangement(btn.dataset.deskArrange);
       refreshAll({ inspector: true, dirty: true, groups: { furniture: true } });
     });
@@ -1056,7 +1111,14 @@ export function bindUIEvents() {
 
   document.querySelectorAll('#counseling-seating-palette [data-counseling-seating]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      const preset = getActivePreset();
       pushHistory();
+      if (preset && preset.counselingSeating === btn.dataset.counselingSeating) {
+        clearCounselingLayout();
+        refreshAll({ inspector: true, dirty: true, groups: { furniture: true } });
+        showToast('Cleared counseling seating & tables (Ctrl+Z to undo).', 'info');
+        return;
+      }
       applyCounselingLayout(btn.dataset.counselingSeating);
       refreshAll({ inspector: true, dirty: true, groups: { furniture: true } });
     });
@@ -1105,8 +1167,6 @@ export function bindUIEvents() {
   document.querySelectorAll('#quick-partition-group [data-part-type]').forEach((btn) => {
     btn.addEventListener('click', () => setPartitionType(btn.dataset.partType));
   });
-  const partTypeSel = $('partition-type');
-  if (partTypeSel) partTypeSel.addEventListener('change', (e) => setPartitionType(e.target.value));
 
   let partSlidePushed = false;
   $('partition-x').addEventListener('input', (e) => {
@@ -1359,12 +1419,19 @@ export function bindUIEvents() {
     showToast('Updated room shell dimensions.', 'success');
   });
 
-  document.querySelectorAll('#cam-presets button').forEach((btn) => {
+  document.querySelectorAll('#cam-presets button[data-cam]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('#cam-presets button').forEach((b) => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('#cam-presets button[data-cam]').forEach((b) => b.classList.toggle('active', b === btn));
       if (state.viewer3d) state.viewer3d.setCameraPreset(btn.dataset.cam);
     });
   });
+
+  const walkBtn = $('btn-walkthrough');
+  if (walkBtn) {
+    walkBtn.addEventListener('click', () => {
+      if (state.viewer3d) state.viewer3d.toggleWalkthrough();
+    });
+  }
 
   // Split-pane horizontal resizer
   const resizer = $('split-resizer');
@@ -1524,6 +1591,10 @@ export function bindUIEvents() {
     }
 
     if (e.key === 'Escape') {
+      if (state.viewer3d && state.viewer3d.isWalkthroughActive && state.viewer3d.isWalkthroughActive()) {
+        state.viewer3d.stopWalkthrough();
+        return;
+      }
       if (state.placementType) {
         setPlacementType(null);
       } else if (isMobileViewport()) {

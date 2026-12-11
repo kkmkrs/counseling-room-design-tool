@@ -15,6 +15,7 @@ import {
   isMobileViewport,
   setSidebarCollapsed,
   setViewMode,
+  updateWalkthroughButton,
   bindUIEvents
 } from './ui.js';
 import { createViewer3D } from './viewer3d/index.js';
@@ -38,8 +39,9 @@ async function initViewer3D() {
         switchTab('inspector');
       },
       onCameraInteract: () => {
-        document.querySelectorAll('#cam-presets button').forEach((b) => b.classList.remove('active'));
-      }
+        document.querySelectorAll('#cam-presets button[data-cam]').forEach((b) => b.classList.remove('active'));
+      },
+      onWalkthroughChange: updateWalkthroughButton
     });
     state.viewer3d.sync({
       config: state.config,

@@ -11,7 +11,7 @@ import {
 import { buildFurnitureMesh } from './furniture.js';
 import { rebuildRoom, rebuildPartition, rebuildPendants, rebuildElectrical } from './room.js';
 
-export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCameraInteract, Reflector } = {}) {
+export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCameraInteract, onWalkthroughChange, Reflector } = {}) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(document.body.dataset.theme === 'dark' ? '#081313' : '#e6efec');
 
@@ -36,6 +36,7 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
   controls.maxPolarAngle = Math.PI * 0.62;
   controls.addEventListener('start', () => {
     camAnim = null;
+    stopWalkthrough();
     if (onCameraInteract) onCameraInteract();
   });
 
@@ -98,9 +99,16 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
   let floorLampItems = [];
   let activeMirrors = [];
 
+  const PARTITION_DOOR_REST = 0.28;
+  let lastConfig = null;
+  let lastPreset = null;
   let foldingPanels = [];
   let foldTarget = 0;
   let foldCurrent = 0;
+  let partitionDoorPivot = null;
+  let partitionDoorAngle = PARTITION_DOOR_REST;
+  let partitionDoorTarget = PARTITION_DOOR_REST;
+  let walkState = null;
   let lastPresetId = null;
   let camAnim = null;
   let fovTarget = 74;
@@ -275,7 +283,96 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
     }
   });
 
+  function buildWalkthrough(config, preset) {
+    const room = (config && config.room) || { length: 8.61, width: 3.22, height: 2.93, door: { offsetFromTop: 0.42, width: 0.95 } };
+    const L = room.length;
+    const W = room.width;
+    const H = room.height;
+    const eyeY = Math.min(1.60, H - 0.65);
+    const door = room.door || { offsetFromTop: 0.42, width: 0.95 };
+    const doorZ = clamp((door.offsetFromTop ?? 0.42) + (door.width ?? 0.95) * 0.5, 0.45, W - 0.45);
+    const part = (preset && preset.partition) || { type: 'none', x: 5.06 };
+    const hasPartition = Boolean(part && part.type && part.type !== 'none');
+    const isFolding = Boolean(part && part.type === 'folding');
+    const partX = hasPartition ? clamp(part.x ?? 5.06, 1.5, L - 1.5) : L * 0.59;
+    const passZ = (part.type === 'fixed-glass' || part.type === 'glass-brick')
+      ? clamp((part.doorY ?? 0.25) + (part.doorWidth ?? 0.85) * 0.58, 0.35, W - 0.55)
+      : W * 0.48;
+
+    const kfs = [
+      { time: 0.00, pos: [0.35, eyeY, doorZ], look: [Math.min(L - 0.5, 3.2), eyeY - 0.14, W * 0.50] },
+      { time: 0.16, pos: [Math.min(partX - 0.95, 2.85), eyeY, clamp(W * 0.46, 0.65, W - 0.65)], look: [Math.min(L - 0.4, partX + 0.9), eyeY - 0.14, passZ] },
+      { time: 0.32, pos: [partX, eyeY, passZ], look: [Math.min(L - 0.2, partX + 2.4), eyeY - 0.16, W * 0.52] },
+      { time: 0.46, pos: [Math.max(partX + 1.05, L - 2.05), eyeY, clamp(W * 0.50, 0.65, W - 0.65)], look: [L + 0.2, eyeY - 0.15, W * 0.48] },
+      { time: 0.54, pos: [Math.max(partX + 1.15, L - 1.75), eyeY, clamp(W * 0.55, 0.70, W - 0.65)], look: [Math.max(partX + 0.6, L - 2.1), eyeY - 0.14, W + 0.65] },
+      { time: 0.62, pos: [Math.max(partX + 0.95, L - 2.15), eyeY, clamp(passZ + 0.15, 0.65, W - 0.65)], look: [Math.max(0.5, partX - 1.3), eyeY - 0.14, passZ] },
+      { time: 0.75, pos: [partX, eyeY, passZ], look: [Math.max(0.2, partX - 2.5), eyeY - 0.14, W * 0.46] },
+      { time: 0.89, pos: [Math.min(partX - 0.95, 2.65), eyeY, clamp(W * 0.48, 0.65, W - 0.65)], look: [0.15, eyeY - 0.12, doorZ] },
+      { time: 1.00, pos: [Math.min(1.30, Math.max(0.85, partX * 0.35)), eyeY, doorZ], look: [0.0, eyeY - 0.10, doorZ] }
+    ];
+
+    const posCurve = new THREE.CatmullRomCurve3(kfs.map((k) => new THREE.Vector3(...k.pos)), false, 'centripetal');
+    const lookCurve = new THREE.CatmullRomCurve3(kfs.map((k) => new THREE.Vector3(...k.look)), false, 'centripetal');
+    const startPos = new THREE.Vector3(...kfs[0].pos);
+    const startLook = new THREE.Vector3(...kfs[0].look);
+    return { kfs, posCurve, lookCurve, startPos, startLook, hasPartition, isFolding, partX };
+  }
+
+  function sampleWalkthroughParam(kfs, u) {
+    const t = clamp(u, 0, 1);
+    const lastIdx = kfs.length - 2;
+    for (let i = 0; i <= lastIdx; i++) {
+      const t0 = kfs[i].time;
+      const t1 = kfs[i + 1].time;
+      if (t <= t1 || i === lastIdx) {
+        let local = t1 > t0 ? clamp((t - t0) / (t1 - t0), 0, 1) : 1;
+        if (i === lastIdx) {
+          local = local * (2 - local);
+        }
+        return (i + local) / (kfs.length - 1);
+      }
+    }
+    return 1;
+  }
+
+  function stopWalkthrough() {
+    if (!walkState) return;
+    if (walkState.isFolding && walkState.origFoldTarget === 0) {
+      foldTarget = walkState.origFoldTarget;
+    }
+    partitionDoorTarget = PARTITION_DOOR_REST;
+    walkState = null;
+    if (onWalkthroughChange) onWalkthroughChange(false);
+  }
+
+  function startWalkthrough() {
+    if (walkState) stopWalkthrough();
+    camAnim = null;
+    const path = buildWalkthrough(lastConfig, lastPreset);
+    walkState = {
+      ...path,
+      origFoldTarget: foldTarget,
+      fromPos: camera.position.clone(),
+      fromTarget: controls.target.clone(),
+      introDuration: 0.85,
+      walkDuration: 17.5,
+      elapsed: 0,
+      lastTick: performance.now()
+    };
+    if (onWalkthroughChange) onWalkthroughChange(true);
+  }
+
+  function toggleWalkthrough() {
+    if (walkState) stopWalkthrough();
+    else startWalkthrough();
+  }
+
+  function isWalkthroughActive() {
+    return Boolean(walkState);
+  }
+
   function setCameraPreset(name) {
+    stopWalkthrough();
     const presets = {
       overview: { pos: [0.15, 8.1, -0.25], target: [4.1, 0.5, 2.0] },
       door: { pos: [0.55, 1.6, 0.95], target: [6.4, 1.05, 1.6] },
@@ -318,18 +415,48 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
   function animate() {
     requestAnimationFrame(animate);
     if (document.hidden || container.clientWidth === 0 || container.clientHeight === 0) {
+      if (walkState) walkState.lastTick = performance.now();
       return;
     }
-    if (Math.abs(foldCurrent - foldTarget) > 0.002) {
-      foldCurrent += (foldTarget - foldCurrent) * 0.12;
-      applyFoldingState(foldCurrent);
-    }
-    if (camAnim) {
+    if (walkState) {
+      const now = performance.now();
+      walkState.elapsed += Math.min(0.1, Math.max(0, (now - walkState.lastTick) / 1000));
+      walkState.lastTick = now;
+      if (walkState.elapsed < walkState.introDuration) {
+        const k = 1 - Math.pow(1 - clamp(walkState.elapsed / walkState.introDuration, 0, 1), 3);
+        camera.position.lerpVectors(walkState.fromPos, walkState.startPos, k);
+        controls.target.lerpVectors(walkState.fromTarget, walkState.startLook, k);
+      } else {
+        const u = clamp((walkState.elapsed - walkState.introDuration) / walkState.walkDuration, 0, 1);
+        const s = sampleWalkthroughParam(walkState.kfs, u);
+        walkState.posCurve.getPoint(s, camera.position);
+        walkState.lookCurve.getPoint(s, controls.target);
+
+        const nearPart = walkState.hasPartition && Math.abs(camera.position.x - walkState.partX) < 1.9;
+        if (walkState.isFolding && walkState.origFoldTarget === 0) {
+          foldTarget = nearPart ? 1 : 0;
+        }
+        if (partitionDoorPivot) {
+          partitionDoorTarget = nearPart ? 1.38 : PARTITION_DOOR_REST;
+        }
+        if (u >= 1) {
+          stopWalkthrough();
+        }
+      }
+    } else if (camAnim) {
       camAnim.t = Math.min(1, camAnim.t + 0.06);
       const k = 1 - Math.pow(1 - camAnim.t, 3);
       camera.position.lerpVectors(camAnim.fromPos, camAnim.toPos, k);
       controls.target.lerpVectors(camAnim.fromTarget, camAnim.toTarget, k);
       if (camAnim.t >= 1) camAnim = null;
+    }
+    if (Math.abs(foldCurrent - foldTarget) > 0.002) {
+      foldCurrent += (foldTarget - foldCurrent) * 0.12;
+      applyFoldingState(foldCurrent);
+    }
+    if (partitionDoorPivot && Math.abs(partitionDoorAngle - partitionDoorTarget) > 0.002) {
+      partitionDoorAngle += (partitionDoorTarget - partitionDoorAngle) * 0.12;
+      partitionDoorPivot.rotation.y = partitionDoorAngle;
     }
     if (Math.abs(camera.fov - fovTarget) > 0.05) {
       camera.fov += (fovTarget - camera.fov) * 0.14;
@@ -345,6 +472,9 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
       const rebuildAll = !groups;
       const presetChanged = Boolean(preset && preset.id !== lastPresetId);
       if (preset) lastPresetId = preset.id;
+      lastConfig = config;
+      lastPreset = preset;
+      if (presetChanged || rebuildAll || groups.partition || groups.room) stopWalkthrough();
 
       if (rebuildAll || groups.room) {
         const res = rebuildRoom(THREE, {
@@ -360,6 +490,9 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
         foldingPanels = pRes.foldingPanels;
         foldTarget = pRes.foldTarget;
         partWallMatRef = pRes.partWallMatRef;
+        partitionDoorPivot = pRes.partitionDoorPivot;
+        partitionDoorAngle = PARTITION_DOOR_REST;
+        partitionDoorTarget = PARTITION_DOOR_REST;
         if (presetChanged) foldCurrent = foldTarget;
         applyFoldingState(foldCurrent);
       }
@@ -384,6 +517,10 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
     },
     updateFurnitureTransform,
     setCameraPreset,
+    startWalkthrough,
+    stopWalkthrough,
+    toggleWalkthrough,
+    isWalkthroughActive,
     setLensFov,
     setTheme,
     resize
