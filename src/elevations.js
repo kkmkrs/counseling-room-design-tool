@@ -1,11 +1,22 @@
-import { ELEC_CATALOG } from './constants.js';
 import { $, clamp, escapeHtml, svgEl } from './utils.js';
 import { getColumnFaceY } from './geometry.js';
 import { state, getActivePreset, getActiveFinishes } from './state.js';
 import { renderPlanSVG } from './plan2d.js';
+import {
+  tPair,
+  getElecTypeLabel,
+  getWallLabel,
+  getStatusLabel,
+  getWallElevationTitle,
+  getRoomVerifyNote,
+  getContractorStrings,
+  buildLocalizedScope
+} from './i18n.js';
 
-export function renderElevationsSVG(svgTarget) {
+export function renderElevationsSVG(svgTarget, options = {}) {
   if (!svgTarget || !state.config) return;
+  const lang = options.lang || state.contractorLang || 'en';
+  const str = getContractorStrings(lang);
   const { room } = state.config;
   const preset = getActivePreset();
   const L = room.length;
@@ -20,16 +31,16 @@ export function renderElevationsSVG(svgTarget) {
   const partLen = hasPartitionElec ? getColumnFaceY(room, clamp(part.x, 1.5, L - 1.5)) : 0;
 
   const walls = [
-    { id: 'top', title: `WALL A — Top Straight Wall (0 → ${L.toFixed(2)} m)`, len: L, x: 48, y: 38 },
-    { id: 'bottom', title: `WALL B — Bottom Stepped Column Wall (0 → ${L.toFixed(2)} m)`, len: L, x: 48 + L * S + 70, y: 38 },
-    { id: 'left', title: `WALL C — Left Door Wall (0 → ${W.toFixed(2)} m)`, len: W, x: 48, y: 38 + H * S + 78 },
-    { id: 'right', title: `WALL D — Right Window Wall (0 → ${W.toFixed(2)} m)`, len: W, x: 48 + L * S + 70, y: 38 + H * S + 78 }
+    { id: 'top', title: getWallElevationTitle('top', L, part && part.x, lang), len: L, x: 48, y: 38 },
+    { id: 'bottom', title: getWallElevationTitle('bottom', L, part && part.x, lang), len: L, x: 48 + L * S + 70, y: 38 },
+    { id: 'left', title: getWallElevationTitle('left', W, part && part.x, lang), len: W, x: 48, y: 38 + H * S + 78 },
+    { id: 'right', title: getWallElevationTitle('right', W, part && part.x, lang), len: W, x: 48 + L * S + 70, y: 38 + H * S + 78 }
   ];
 
   if (hasPartitionElec) {
     walls.push({
       id: 'partition',
-      title: `WALL E — Interior Partition @ ${part.x.toFixed(2)} m (0 → ${partLen.toFixed(2)} m)`,
+      title: getWallElevationTitle('partition', partLen, part.x, lang),
       len: partLen,
       x: 48,
       y: 38 + (H * S + 78) * 2
@@ -51,8 +62,15 @@ export function renderElevationsSVG(svgTarget) {
       x: w.x, y: w.y - 12, 'font-size': 13, 'font-weight': '700',
       fill: dark ? '#e2e8f0' : '#1f2937'
     }, g);
-    const spBadge = spWalls.includes(w.id) ? '  [SOUNDPROOFED SURFACE: 50mm Rockwool + 2×Gypsum]' : '';
-    title.textContent = w.title + spBadge;
+    title.textContent = w.title;
+    if (spWalls.includes(w.id)) {
+      const spSpan = svgEl('tspan', {
+        'font-size': 10.5,
+        'font-weight': '700',
+        fill: dark ? '#5eead4' : '#0f766e'
+      }, title);
+      spSpan.textContent = str.soundproofBadge;
+    }
 
     svgEl('rect', {
       x: w.x, y: w.y, width: w.len * S, height: H * S,
@@ -82,12 +100,17 @@ export function renderElevationsSVG(svgTarget) {
         height: d.height * S,
         fill: '#9a6f48', stroke: '#3f2a17', 'stroke-width': 1.8
       }, g);
+      const doorCx = w.x + (d.offsetFromTop + d.width / 2) * S;
+      const doorCy = w.y + (H - d.height / 2) * S - 4;
       const dt = svgEl('text', {
-        x: w.x + (d.offsetFromTop + d.width / 2) * S,
-        y: w.y + (H - d.height / 2) * S,
-        'text-anchor': 'middle', fill: '#fff', 'font-size': 11, 'font-weight': '700'
+        x: doorCx,
+        y: doorCy,
+        'text-anchor': 'middle', fill: '#fff', 'font-size': 9.5, 'font-weight': '700'
       }, g);
-      dt.textContent = `DOOR ${d.width.toFixed(2)}×${d.height.toFixed(2)}m`;
+      const dt1 = svgEl('tspan', { x: doorCx }, dt);
+      dt1.textContent = str.doorLabel;
+      const dt2 = svgEl('tspan', { x: doorCx, dy: 12 }, dt);
+      dt2.textContent = `${d.width.toFixed(2)}×${d.height.toFixed(2)}${lang === 'el' ? 'μ.' : 'm'}`;
     } else if (w.id === 'right') {
       const win = room.window;
       const winX = w.x + win.offsetFromTop * S;
@@ -107,9 +130,9 @@ export function renderElevationsSVG(svgTarget) {
       const wt = svgEl('text', {
         x: winX + winW / 2,
         y: winY + winH * 0.6,
-        'text-anchor': 'middle', fill: '#1e3a8a', 'font-size': 11, 'font-weight': '700'
+        'text-anchor': 'middle', fill: '#1e3a8a', 'font-size': 10, 'font-weight': '700'
       }, g);
-      wt.textContent = `WINDOW ${win.width.toFixed(2)}×${win.height.toFixed(2)}m (Sill ${win.sillHeight.toFixed(2)}m)`;
+      wt.textContent = str.windowElevation(win.width, win.height, win.sillHeight);
     } else if (w.id === 'partition' && part) {
       if (part.type === 'fixed-glass' || part.type === 'glass-brick') {
         const doorZ = clamp(part.doorY ?? 0.25, 0.1, w.len - 1.0);
@@ -123,12 +146,17 @@ export function renderElevationsSVG(svgTarget) {
           fill: part.doorFrosted ? '#bae6fd' : '#9a6f48',
           stroke: '#3f2a17', 'stroke-width': 1.6
         }, g);
+        const pDoorCx = w.x + (doorZ + doorW / 2) * S;
+        const pDoorCy = w.y + (H - doorH / 2) * S - 4;
         const pDoorTxt = svgEl('text', {
-          x: w.x + (doorZ + doorW / 2) * S,
-          y: w.y + (H - doorH / 2) * S,
-          'text-anchor': 'middle', fill: part.doorFrosted ? '#1e3a8a' : '#fff', 'font-size': 10, 'font-weight': '700'
+          x: pDoorCx,
+          y: pDoorCy,
+          'text-anchor': 'middle', fill: part.doorFrosted ? '#1e3a8a' : '#fff', 'font-size': 9.5, 'font-weight': '700'
         }, g);
-        pDoorTxt.textContent = `DOOR ${doorW.toFixed(2)}m`;
+        const pd1 = svgEl('tspan', { x: pDoorCx }, pDoorTxt);
+        pd1.textContent = str.doorLabel;
+        const pd2 = svgEl('tspan', { x: pDoorCx, dy: 12 }, pDoorTxt);
+        pd2.textContent = `${doorW.toFixed(2)}${lang === 'el' ? 'μ.' : 'm'}`;
 
         const glassStart = doorZ + doorW + 0.05;
         if (w.len - glassStart > 0.1) {
@@ -162,20 +190,48 @@ export function renderElevationsSVG(svgTarget) {
       const iy = w.y + (H - aff) * S;
       const color = item.status === 'existing' ? '#4b5563' : '#c83e2b';
 
+      if (item.type === 'LED') {
+        const stripStart = Math.max(0.2, (item.pos ?? 6.85) - 1.55);
+        const stripEnd = Math.min(w.len - 0.1, (item.pos ?? 6.85) + 1.65);
+        svgEl('rect', {
+          x: w.x + stripStart * S,
+          y: iy - 3,
+          width: Math.max(20, (stripEnd - stripStart) * S),
+          height: 6,
+          rx: 2,
+          fill: '#fbbf24',
+          'fill-opacity': 0.5,
+          stroke: '#d97706',
+          'stroke-width': 1.2
+        }, g);
+      }
+
       svgEl('line', { x1: ix, y1: iy, x2: ix, y2: w.y + H * S, stroke: color, 'stroke-width': 0.8, 'stroke-dasharray': '2,2', opacity: 0.65 }, g);
-      svgEl('circle', { cx: ix, cy: iy, r: 5.5, fill: '#fff', stroke: color, 'stroke-width': 2 }, g);
+      if (item.type === 'TV') {
+        svgEl('rect', { x: ix - 6, y: iy - 5, width: 12, height: 10, rx: 1.5, fill: '#fff', stroke: color, 'stroke-width': 2 }, g);
+      } else {
+        svgEl('circle', { cx: ix, cy: iy, r: 5.5, fill: '#fff', stroke: color, 'stroke-width': 2 }, g);
+      }
 
       const lbl = svgEl('text', {
         x: ix, y: iy - 9, 'text-anchor': 'middle', 'font-size': 10, 'font-weight': '700', fill: color
       }, g);
-      lbl.textContent = `${item.code} (${Math.round(aff * 100)}cm)`;
+      lbl.textContent = `${item.code} (${Math.round(aff * 100)}${str.unitCm})`;
     }
   }
 }
 
-export function renderScheduleTable(tableEl, { onSelectItem, onSwitchTab } = {}) {
+export function renderScheduleTable(tableEl, { onSelectItem, onSwitchTab, lang: langOpt } = {}) {
   if (!tableEl || !state.config) return;
+  const lang = langOpt || state.contractorLang || 'en';
+  const str = getContractorStrings(lang);
   const preset = getActivePreset();
+
+  const theadRow = tableEl.querySelector('thead tr');
+  if (theadRow) {
+    theadRow.innerHTML = str.scheduleHeaders.map((h) => `<th>${h}</th>`).join('');
+  }
+
   const tbody = tableEl.querySelector('tbody');
   tbody.innerHTML = '';
 
@@ -185,7 +241,7 @@ export function renderScheduleTable(tableEl, { onSelectItem, onSwitchTab } = {})
   });
 
   if (!rows.length) {
-    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--muted);">No electrical points defined in this layout.</td></tr>';
+    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--muted);">${escapeHtml(str.noElectrical)}</td></tr>`;
     return;
   }
 
@@ -194,28 +250,29 @@ export function renderScheduleTable(tableEl, { onSelectItem, onSwitchTab } = {})
     if (state.selected && state.selected.kind === 'electrical' && state.selected.id === item.id) {
       tr.classList.add('selected');
     }
-    const meta = ELEC_CATALOG[item.type] || { label: item.type };
+    const typeHtml = getElecTypeLabel(item.type, lang);
     const posStr =
       item.wall === 'ceiling'
         ? `X=${(item.x ?? 0).toFixed(2)}m, Y=${(item.y ?? 0).toFixed(2)}m`
         : `${(item.pos ?? 0).toFixed(2)} m`;
     const affCm = Math.round((item.heightAff ?? 0.3) * 100);
     const statusCls = item.status === 'existing' ? 'badge-existing' : 'badge-new';
-    const statusLbl = item.status === 'existing' ? 'existing' : 'new';
+    const statusLbl = getStatusLabel(item.status, lang);
     const orphanedPart = item.wall === 'partition' && (!preset.partition || preset.partition.type === 'none');
     const wallDisplay = orphanedPart
-      ? '<span style="color:#d97706;font-weight:700;">PARTITION (NO DIVIDER)</span>'
-      : escapeHtml(item.wall.toUpperCase());
+      ? `<span style="color:#d97706;font-weight:700;">${escapeHtml(str.orphanedPartition)}</span>`
+      : getWallLabel(item.wall, lang);
+    const notesHtml = tPair(item.notes || '', item.notesEl || '', lang, { html: true });
 
     tr.innerHTML = `
       <td><strong>${escapeHtml(item.code)}</strong></td>
-      <td>${escapeHtml(meta.label)}</td>
-      <td><span class="badge ${statusCls}">${statusLbl}</span></td>
+      <td>${typeHtml}</td>
+      <td><span class="badge ${statusCls}">${escapeHtml(statusLbl)}</span></td>
       <td>${wallDisplay}</td>
       <td>${escapeHtml(posStr)}</td>
-      <td>${affCm} cm</td>
+      <td>${affCm} ${escapeHtml(str.unitCm)}</td>
       <td>${escapeHtml(item.circuit || '—')}</td>
-      <td>${escapeHtml(item.notes || '')}</td>
+      <td>${notesHtml}</td>
     `;
     if (onSelectItem) {
       tr.addEventListener('click', () => {
@@ -247,81 +304,42 @@ export function getFallbackBuyingTip(type) {
   return tips[type] || 'Verify clearance against door swing & adjacent walkway.';
 }
 
-function buildDynamicScopeItems(room, preset) {
-  const sp = preset.soundproofing || { walls: [] };
-  const part = preset.partition || { type: 'none', x: 5.06 };
-  const wallLabels = {
-    top: 'Top Straight Wall',
-    bottom: 'Bottom Stepped Wall',
-    left: 'Left Door Wall',
-    right: 'Right Window Wall'
-  };
-  const activeWalls = (sp.walls || []).map((w) => wallLabels[w] || w.toUpperCase());
-  const soundDetails = [
-    activeWalls.length
-      ? `Install 50 mm high-density rockwool + decoupled resilient channel + double acoustic gypsum board (~7.5 cm build-out) on: ${activeWalls.join(', ')}.`
-      : 'No wall soundproofing lining selected.',
-    sp.ceilingClouds
-      ? 'Suspend 2× acoustic ceiling clouds in the counseling zone.'
-      : 'No ceiling acoustic clouds selected; rely on soft textiles & framed acoustic art.'
-  ].join(' ');
-
-  const dwDetails = (sp.doorAcoustic || sp.windowAcoustic)
-    ? `Replace window with acoustic laminated double-glazed thermal-break unit (sill ${room.window.sillHeight.toFixed(2)} m); replace entrance door (${room.door.width.toFixed(2)} × ${room.door.height.toFixed(2)} m) with solid-core acoustic door (≥38–42 dB Rw) + automatic drop-down threshold seal & perimeter gaskets.`
-    : 'Retain existing entrance door and exterior window (no acoustic replacement selected).';
-
-  const partLabels = {
-    folding: `Acoustic bi-fold glass wall at ${Number(part.x || 5.06).toFixed(2)} m (2.50 m max panel height + ceiling bulkhead).`,
-    'fixed-glass': `Floor-to-ceiling acoustic glass partition with ${(part.doorWidth || 0.85).toFixed(2)} m door at ${Number(part.x || 5.06).toFixed(2)} m.`,
-    'glass-brick': `Floor-to-ceiling 19×19 cm acoustic glass-brick wall with ${(part.doorWidth || 0.85).toFixed(2)} m door at ${Number(part.x || 5.06).toFixed(2)} m.`,
-    none: 'No interior zone partition (single open-plan layout).'
-  };
-
-  return (room.contractorScope || []).map((item) => {
-    const cat = (item.category || '').toLowerCase();
-    if (cat.includes('window & door')) {
-      return { category: item.category, details: dwDetails };
-    }
-    if (cat.includes('soundproofing')) {
-      return { category: item.category, details: soundDetails };
-    }
-    if (cat.includes('partition')) {
-      return { category: item.category, details: partLabels[part.type] || item.details };
-    }
-    return item;
-  });
-}
-
-export function renderScopeAndFurniture(scopeContainer, furnitureTable, { onSelectItem, onSwitchTab } = {}) {
+export function renderScopeAndFurniture(scopeContainer, furnitureTable, { onSelectItem, onSwitchTab, lang: langOpt } = {}) {
   if (!state.config) return;
+  const lang = langOpt || state.contractorLang || 'en';
+  const str = getContractorStrings(lang);
   const { room } = state.config;
   const preset = getActivePreset();
   const sp = preset.soundproofing || { walls: [] };
 
   if (scopeContainer) {
-    const activeWallNames = (sp.walls || []).map((w) => w.toUpperCase()).join(', ') || 'None';
-    const cloudsText = sp.ceilingClouds ? '2× Counseling ceiling acoustic clouds' : 'No ceiling clouds';
-    const dwText = sp.doorAcoustic || sp.windowAcoustic ? 'Acoustic door + double-glazed window' : 'Existing door/window';
+    const wallTokens = (sp.walls || []).map((w) => getWallLabel(w, lang).replace(/<[^>]*>/g, ' '));
+    const activeWallNames = wallTokens.join(', ') || str.activeScopeParts.none;
+    const cloudsText = sp.ceilingClouds ? str.activeScopeParts.cloudsOn : str.activeScopeParts.cloudsOff;
+    const dwText = sp.doorAcoustic || sp.windowAcoustic ? str.activeScopeParts.dwOn : str.activeScopeParts.dwOff;
 
     let html = `
       <div class="scope-active-banner">
-        <strong>Active Acoustic &amp; Opening Scope:</strong>
-        Soundproofed walls: <strong>${escapeHtml(activeWallNames)}</strong> • ${escapeHtml(cloudsText)} • ${escapeHtml(dwText)}
+        ${str.scopeBanner(activeWallNames, cloudsText, dwText)}
       </div>
     `;
-    for (const item of buildDynamicScopeItems(room, preset)) {
-      html += `<div class="scope-item"><strong>${escapeHtml(item.category)}</strong>${escapeHtml(item.details)}</div>`;
+    for (const item of buildLocalizedScope(room, preset, lang)) {
+      html += `<div class="scope-item"><strong>${item.category}</strong>${item.details}</div>`;
     }
     scopeContainer.innerHTML = html;
   }
 
   if (furnitureTable) {
+    const theadRow = furnitureTable.querySelector('thead tr');
+    if (theadRow) {
+      theadRow.innerHTML = str.furnitureHeaders.map((h) => `<th>${h}</th>`).join('');
+    }
     const tbody = furnitureTable.querySelector('tbody');
     tbody.innerHTML = '';
     const part = preset.partition || { type: 'none', x: 5.06 };
     const items = preset.furniture || [];
     if (!items.length) {
-      tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--muted);">No furniture in this baseline preset.</td></tr>';
+      tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--muted);">${escapeHtml(str.noFurniture)}</td></tr>`;
       return;
     }
 
@@ -333,13 +351,13 @@ export function renderScopeAndFurniture(scopeContainer, furnitureTable, { onSele
       }
       const zone =
         part.type === 'none'
-          ? 'Open Room'
+          ? str.zones.open
           : f.x + f.w / 2 < part.x
-            ? 'Front (Welcome/Desk)'
-            : 'Back (Counseling)';
+            ? str.zones.front
+            : str.zones.back;
       const dims = f.type === 'rug' && f.variant === 'round'
-        ? `Ø ${Math.round(Math.min(f.w, f.d) * 100)} × ${Math.round(f.h * 100)} cm (Round)`
-        : `${Math.round(f.w * 100)} × ${Math.round(f.d * 100)} × ${Math.round(f.h * 100)} cm`;
+        ? `Ø ${Math.round(Math.min(f.w, f.d) * 100)} × ${Math.round(f.h * 100)} ${str.unitCm} (Round)`
+        : `${Math.round(f.w * 100)} × ${Math.round(f.d * 100)} × ${Math.round(f.h * 100)} ${str.unitCm}`;
       tr.innerHTML = `
         <td>${escapeHtml(zone)}</td>
         <td><strong>${escapeHtml(f.label)}</strong></td>
@@ -359,54 +377,51 @@ export function renderScopeAndFurniture(scopeContainer, furnitureTable, { onSele
 
 export function buildPrintPack() {
   if (!state.config) return;
+  const lang = state.contractorLang || 'en';
+  const str = getContractorStrings(lang);
   const { room } = state.config;
   const preset = getActivePreset();
   const printPack = $('print-pack');
   if (!printPack) return;
   const dateStr = new Date().toISOString().slice(0, 10);
+  const hCm = Math.round(room.height * 100);
+  const legendSpans = str.print.legendItems.map((entry) => {
+    const text = typeof entry === 'function' ? entry(hCm) : entry;
+    return `<span>${escapeHtml(text)}</span>`;
+  }).join('');
 
   printPack.innerHTML = `
     <div class="print-page">
       <div class="print-titleblock">
         <div>
-          <h2>CONTRACTOR FLOOR &amp; ELECTRICAL PLAN — ${escapeHtml(room.name)}</h2>
-          <div><strong>Layout:</strong> ${escapeHtml(preset.name)} — ${escapeHtml(preset.description)}</div>
+          <h2>${escapeHtml(str.print.page1Title(room.name))}</h2>
+          <div><strong>${escapeHtml(str.print.layoutPrefix)}</strong> ${escapeHtml(preset.name)} — ${escapeHtml(preset.description)}</div>
         </div>
         <div class="print-meta">
-          <div><strong>Scale:</strong> Dimensioned Plan (meters)</div>
-          <div><strong>Ceiling Height:</strong> ${room.height.toFixed(2)} m | <strong>Door:</strong> ${room.door.width.toFixed(2)}×${room.door.height.toFixed(2)} m | <strong>Sill:</strong> ${room.window.sillHeight.toFixed(2)} m</div>
-          <div><strong>Date:</strong> ${escapeHtml(dateStr)}</div>
+          <div><strong>${escapeHtml(str.print.scaleLabel)}</strong> ${escapeHtml(str.print.scaleValue)}</div>
+          <div><strong>${escapeHtml(str.print.ceilingLabel)}</strong> ${room.height.toFixed(2)} m | <strong>${escapeHtml(str.print.doorLabel)}</strong> ${room.door.width.toFixed(2)}×${room.door.height.toFixed(2)} m | <strong>${escapeHtml(str.print.sillLabel)}</strong> ${room.window.sillHeight.toFixed(2)} m</div>
+          <div><strong>${escapeHtml(str.print.dateLabel)}</strong> ${escapeHtml(dateStr)}</div>
         </div>
       </div>
-      <div class="print-warning"><strong>SITE CHECK:</strong> ${escapeHtml(room.notes)}</div>
+      <div class="print-warning"><strong>${escapeHtml(str.print.siteCheckLabel)}</strong> ${escapeHtml(getRoomVerifyNote(room, lang))}</div>
       <div class="print-plan-wrap"><svg id="print-plan-svg" xmlns="http://www.w3.org/2000/svg"></svg></div>
       <div class="print-legend">
-        <span><strong>Legend (Red = Planned, Gray = Existing):</strong></span>
-        <span>● <strong>DP/SP:</strong> Power Outlet (30 cm AFF unless noted)</span>
-        <span>▲ <strong>NET:</strong> Dual RJ45 Data</span>
-        <span>○— <strong>S1/S2:</strong> Wall Switch / Dimmer (115 cm AFF)</span>
-        <span>⊗ <strong>L1/L2:</strong> Ceiling Light (${Math.round(room.height * 100)} cm AFF)</span>
-        <span>◐ <strong>WL:</strong> Wall Sconce (185 cm AFF)</span>
-        <span>[AC] <strong>AC1:</strong> Dedicated 16A Spur (235 cm AFF)</span>
-        <span>▣ <strong>INT:</strong> Intercom / Entry Stub (135 cm AFF)</span>
+        <span><strong>${escapeHtml(str.print.legendTitle)}</strong></span>
+        ${legendSpans}
       </div>
     </div>
 
     <div class="print-page">
       <div class="print-titleblock">
         <div>
-          <h2>WALL ELEVATIONS, ELECTRICAL SCHEDULE &amp; SCOPE — ${escapeHtml(preset.name)}</h2>
-          <div>Heights shown Above Finished Floor (AFF). Confirm exact switch &amp; sconce alignment on site prior to chasing walls.</div>
+          <h2>${escapeHtml(str.print.page2Title(preset.name))}</h2>
+          <div>${escapeHtml(str.print.page2Subtitle)}</div>
         </div>
-        <div class="print-meta"><div><strong>Page 2 of 3</strong></div></div>
+        <div class="print-meta"><div><strong>${escapeHtml(str.print.page2Count)}</strong></div></div>
       </div>
       <div class="print-elevations"><svg id="print-elev-svg" xmlns="http://www.w3.org/2000/svg"></svg></div>
       <table class="schedule-table" id="print-schedule-table">
-        <thead>
-          <tr>
-            <th>Code</th><th>Type</th><th>Status</th><th>Wall</th><th>Pos Along Wall</th><th>Height AFF</th><th>Circuit</th><th>Contractor Notes</th>
-          </tr>
-        </thead>
+        <thead><tr></tr></thead>
         <tbody></tbody>
       </table>
       <div id="print-scope-list" class="scope-list" style="margin-top:8px;"></div>
@@ -415,24 +430,20 @@ export function buildPrintPack() {
     <div class="print-page">
       <div class="print-titleblock">
         <div>
-          <h2>FURNITURE ORDERING &amp; SIZING GUIDE — ${escapeHtml(preset.name)}</h2>
-          <div>Recommended maximum dimensions &amp; clearances tailored to this ${room.width.toFixed(2)} m wide room.</div>
+          <h2>${escapeHtml(str.print.page3Title(preset.name))}</h2>
+          <div>${escapeHtml(str.print.page3Subtitle(room.width))}</div>
         </div>
-        <div class="print-meta"><div><strong>Page 3 of 3</strong></div></div>
+        <div class="print-meta"><div><strong>${escapeHtml(str.print.page3Count)}</strong></div></div>
       </div>
       <table class="schedule-table" id="print-furniture-table">
-        <thead>
-          <tr>
-            <th>Zone</th><th>Item</th><th>Size (W × D × H cm)</th><th>Ordering &amp; Clearance Guidance</th>
-          </tr>
-        </thead>
+        <thead><tr></tr></thead>
         <tbody></tbody>
       </table>
     </div>
   `;
 
-  renderPlanSVG($('print-plan-svg'), { forceDimensions: true, forceElectrical: true, interactive: false, portrait: false });
-  renderElevationsSVG($('print-elev-svg'));
-  renderScheduleTable($('print-schedule-table'));
-  renderScopeAndFurniture($('print-scope-list'), $('print-furniture-table'));
+  renderPlanSVG($('print-plan-svg'), { forceDimensions: true, forceElectrical: true, interactive: false, portrait: false, contractorLang: lang });
+  renderElevationsSVG($('print-elev-svg'), { lang });
+  renderScheduleTable($('print-schedule-table'), { lang });
+  renderScopeAndFurniture($('print-scope-list'), $('print-furniture-table'), { lang });
 }

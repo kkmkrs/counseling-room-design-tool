@@ -20,6 +20,7 @@ export const state = {
   roomUnsaved: false,
   theme: 'light',
   stage: 'design',
+  contractorLang: 'en',
   viewMode: 'split',
   planPortrait: true,
   scaleHuman: { on: false, x: null, y: null }, // 1.70 m scale person (view aid, not saved)

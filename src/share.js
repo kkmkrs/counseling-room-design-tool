@@ -115,6 +115,7 @@ export function buildSharePayloadFromCurrent() {
     showPendants: preset.showPendants !== false,
     pendantStyle: preset.pendantStyle || 'linen-dome',
     pendantHeight: preset.pendantHeight ?? 2.10,
+    showLedCove: preset.showLedCove !== undefined ? Boolean(preset.showLedCove) : (preset.electrical || []).some((e) => e.type === 'LED'),
     finishes: cloneData(getActiveFinishes(preset))
   };
   if (state.roomModified && state.config.room) {
@@ -156,6 +157,7 @@ export function buildSharePayloadFromSnapshot(snap) {
       showPendants: d.showPendants !== undefined ? d.showPendants : true,
       pendantStyle: d.pendantStyle || 'linen-dome',
       pendantHeight: d.pendantHeight ?? 2.10,
+      showLedCove: d.showLedCove !== undefined ? Boolean(d.showLedCove) : (d.electrical || []).some((e) => e.type === 'LED'),
       finishes: cloneData(d.finishes || {})
     }
   };
@@ -236,6 +238,7 @@ export function applySharedPayload(payload) {
     showPendants: d.showPendants !== undefined ? d.showPendants : true,
     pendantStyle: d.pendantStyle || 'linen-dome',
     pendantHeight: d.pendantHeight ?? 2.10,
+    showLedCove: d.showLedCove !== undefined ? Boolean(d.showLedCove) : (d.electrical || []).some((e) => e.type === 'LED'),
     finishes: presetFinishes
   };
 

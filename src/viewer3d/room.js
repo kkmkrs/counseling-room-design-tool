@@ -428,45 +428,49 @@ export function rebuildPartition(THREE, ctx) {
   return { foldingPanels, foldTarget, partWallMatRef: wallMat, partitionDoorPivot };
 }
 
+function isLedCoveOn(preset) {
+  if (!preset) return false;
+  if (preset.showLedCove !== undefined) return Boolean(preset.showLedCove);
+  return (preset.electrical || []).some((e) => e.type === 'LED');
+}
+
 export function rebuildPendants(THREE, ctx) {
   const { pendantGroup, config, preset } = ctx;
   disposeGroup(pendantGroup);
 
   const { room } = config;
+  const L = room.length;
   const W = room.width;
   const H = room.height;
   const xs = getPendantCenters(room, preset.partition);
-
-  if (preset.showPendants === false) {
-    return {
-      pendantActive: false,
-      pendantCoords: { frontX: xs[0], backX: xs[1], y: 2.45, z: W / 2 }
-    };
-  }
+  const pendantActive = preset.showPendants !== false;
+  const ledCoveActive = isLedCoveOn(preset);
 
   const bottomY = clamp(Number(preset.pendantHeight ?? 2.10), 1.70, Math.min(2.55, H - 0.35));
   const pStyle = preset.pendantStyle || 'linen-dome';
-  const canopyMat = new THREE.MeshStandardMaterial({ color: '#2b3036', roughness: 0.45, metalness: 0.35 });
-  const cordMat = new THREE.MeshStandardMaterial({ color: '#22262a', roughness: 0.75 });
-  const collarMat = new THREE.MeshStandardMaterial({ color: '#c49a6c', roughness: 0.42, metalness: 0.35 });
-  const shadeMat = new THREE.MeshStandardMaterial({
-    color: '#efe8dc',
-    roughness: 0.78,
-    metalness: 0.04,
-    side: THREE.DoubleSide
-  });
-  const bulbMat = new THREE.MeshStandardMaterial({
-    color: '#fff6df',
-    emissive: '#ffd285',
-    emissiveIntensity: 1.0,
-    roughness: 0.3
-  });
 
-  for (const pxPos of xs) {
-    const fixture = new THREE.Group();
-    fixture.position.set(pxPos, 0, W / 2);
+  if (pendantActive) {
+    const canopyMat = new THREE.MeshStandardMaterial({ color: '#2b3036', roughness: 0.45, metalness: 0.35 });
+    const cordMat = new THREE.MeshStandardMaterial({ color: '#22262a', roughness: 0.75 });
+    const collarMat = new THREE.MeshStandardMaterial({ color: '#c49a6c', roughness: 0.42, metalness: 0.35 });
+    const shadeMat = new THREE.MeshStandardMaterial({
+      color: '#efe8dc',
+      roughness: 0.78,
+      metalness: 0.04,
+      side: THREE.DoubleSide
+    });
+    const bulbMat = new THREE.MeshStandardMaterial({
+      color: '#fff6df',
+      emissive: '#ffd285',
+      emissiveIntensity: 1.0,
+      roughness: 0.3
+    });
 
-    if (pStyle === 'paper-lantern') {
+    for (const pxPos of xs) {
+      const fixture = new THREE.Group();
+      fixture.position.set(pxPos, 0, W / 2);
+
+      if (pStyle === 'paper-lantern') {
       const paperMat = new THREE.MeshStandardMaterial({
         color: '#fff7e6',
         emissive: '#ffd084',
@@ -561,6 +565,26 @@ export function rebuildPendants(THREE, ctx) {
       const lens = buildBox(THREE, 1.10, 0.012, 0.045, diffuserMat, 0, bottomY + 0.004, 0);
       lens.castShadow = false;
       fixture.add(lens);
+    } else if (pStyle === 'flush-drum') {
+      const drumMat = new THREE.MeshStandardMaterial({
+        color: '#fff7e0',
+        emissive: '#ffd58a',
+        emissiveIntensity: 0.9,
+        roughness: 0.45
+      });
+
+      const canopy = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.024, 18), canopyMat);
+      canopy.position.y = H - 0.012;
+      fixture.add(canopy);
+
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.06, 10), canopyMat);
+      stem.position.y = H - 0.04;
+      fixture.add(stem);
+
+      const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.12, 24), drumMat);
+      drum.position.y = H - 0.08;
+      drum.castShadow = false;
+      fixture.add(drum);
     } else {
       const domeRimOffset = 0.013;
       const domeTopY = bottomY + domeRimOffset + 0.24 * 0.85;
@@ -596,11 +620,60 @@ export function rebuildPendants(THREE, ctx) {
     }
 
     pendantGroup.add(fixture);
+    }
+  }
+
+  const bottomBeam = (room.beams || []).find((b) => b.id === 'beam-bottom');
+  const beamDrop = bottomBeam ? (bottomBeam.drop ?? 0.26) : 0.26;
+  const beamY = bottomBeam ? (bottomBeam.y ?? W - 0.16) : (W - 0.16);
+  const part = preset.partition;
+  const x1 = part && part.type !== 'none'
+    ? clamp(Math.max(part.x + 0.24, 5.30), 0.3, L - 0.8)
+    : clamp(L * 0.59, 0.3, L - 0.8);
+  const x2 = L - 0.12;
+  const ledLen = Math.max(0.8, x2 - x1);
+  const ledCx = (x1 + x2) / 2;
+
+  if (ledCoveActive) {
+    const alumMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.4, metalness: 0.35 });
+    const ledDiffuserMat = new THREE.MeshStandardMaterial({
+      color: '#fff2d6',
+      emissive: '#ffc46b',
+      emissiveIntensity: 1.4,
+      roughness: 0.2
+    });
+    const washMat = new THREE.MeshBasicMaterial({
+      color: '#ffd28a',
+      transparent: true,
+      opacity: 0.16,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+
+    const channel = buildBox(THREE, ledLen, 0.032, 0.038, alumMat, ledCx, H - beamDrop + 0.018, beamY - 0.019);
+    channel.castShadow = false;
+    pendantGroup.add(channel);
+
+    const diffuser = buildBox(THREE, Math.max(0.4, ledLen - 0.04), 0.016, 0.016, ledDiffuserMat, ledCx, H - beamDrop + 0.036, beamY - 0.026);
+    diffuser.castShadow = false;
+    pendantGroup.add(diffuser);
+
+    const washPlane = new THREE.Mesh(new THREE.PlaneGeometry(ledLen, 0.34), washMat);
+    washPlane.position.set(ledCx, H - beamDrop + 0.15, beamY - 0.03);
+    washPlane.castShadow = false;
+    pendantGroup.add(washPlane);
   }
 
   return {
-    pendantActive: true,
-    pendantCoords: { frontX: xs[0], backX: xs[1], y: bottomY + 0.02, z: W / 2 }
+    pendantActive,
+    pendantCoords: {
+      frontX: xs[0],
+      backX: xs[1],
+      y: pendantActive ? (pStyle === 'flush-drum' ? H - 0.22 : bottomY + 0.02) : 2.45,
+      z: W / 2
+    },
+    ledCoveActive,
+    ledCoveSpan: { x1, x2, y: H - beamDrop + 0.08, z: beamY - 0.22 }
   };
 }
 
@@ -627,21 +700,15 @@ export function rebuildElectrical(THREE, ctx) {
     g.userData = { kind: 'electrical', id: item.id };
 
     if (item.wall === 'ceiling') {
-      const drop = 0.08;
-      const fixtureMat = new THREE.MeshStandardMaterial({
-        color: '#fff7e0',
-        emissive: '#ffd58a',
-        emissiveIntensity: 0.6
-      });
-      const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.12, 20), fixtureMat);
-      cyl.position.set(px, room.height - drop, pz);
-      g.add(cyl);
-      const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, drop, 8), accentMat);
-      cord.position.set(px, room.height - drop / 2, pz);
-      g.add(cord);
+      const rosette = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.012, 16), plateMat);
+      rosette.position.set(px, room.height - 0.008, pz);
+      g.add(rosette);
+      const centerDot = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.016, 12), accentMat);
+      centerDot.position.set(px, room.height - 0.008, pz);
+      g.add(centerDot);
 
       const sprite = makeLabelSprite(THREE, item.code, color);
-      sprite.position.set(px, room.height - drop - 0.18, pz);
+      sprite.position.set(px, room.height - 0.14, pz);
       g.add(sprite);
     } else {
       const y = clamp(item.heightAff ?? 0.3, 0.05, room.height - 0.05);
@@ -652,6 +719,13 @@ export function rebuildElectrical(THREE, ctx) {
       if (item.type === 'AC') {
         plate.add(buildBox(THREE, 0.85, 0.28, 0.22, plateMat, 0, 0, 0.11));
         plate.add(buildBox(THREE, 0.85, 0.03, 0.03, accentMat, 0, -0.1, 0.21));
+      } else if (item.type === 'TV') {
+        plate.add(buildBox(THREE, 0.22, 0.11, 0.016, plateMat, 0, 0, 0));
+        plate.add(buildBox(THREE, 0.16, 0.07, 0.01, new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.4 }), 0, 0, 0.01));
+      } else if (item.type === 'LED') {
+        const amberMat = new THREE.MeshStandardMaterial({ color: '#d97706', roughness: 0.35 });
+        plate.add(buildBox(THREE, 0.11, 0.06, 0.015, plateMat, 0, 0, 0));
+        plate.add(buildBox(THREE, 0.08, 0.02, 0.008, amberMat, 0, 0, 0.009));
       } else if (item.type === 'WL') {
         const sconce = new THREE.Mesh(
           new THREE.CylinderGeometry(0.07, 0.09, 0.18, 16),

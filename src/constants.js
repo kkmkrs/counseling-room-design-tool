@@ -8,15 +8,17 @@ export const MB = 108;
 export const SURFACE_LAMP_TYPES = ['desk', 'credenza', 'coffee-table', 'bookshelf'];
 
 export const ELEC_CATALOG = {
-  DP: { label: '2× Power Outlet', defaultAff: 0.3, prefix: 'E', defaultCircuit: 'P-NEW' },
-  SP: { label: '1× Power Outlet', defaultAff: 0.3, prefix: 'E', defaultCircuit: 'P-NEW' },
-  NET: { label: 'Data / RJ45', defaultAff: 0.3, prefix: 'N', defaultCircuit: 'DATA' },
-  SW1: { label: '1-Way Switch', defaultAff: 1.15, prefix: 'S', defaultCircuit: 'L-NEW' },
-  SW2: { label: 'Dimmer / 2-Way Switch', defaultAff: 1.15, prefix: 'S', defaultCircuit: 'L-NEW' },
-  CL: { label: 'Ceiling Light Point', defaultAff: 2.93, prefix: 'L', defaultCircuit: 'L-NEW' },
-  WL: { label: 'Wall Sconce', defaultAff: 1.85, prefix: 'WL', defaultCircuit: 'L-BACK' },
-  AC: { label: 'AC Dedicated Spur', defaultAff: 2.35, prefix: 'AC', defaultCircuit: 'AC-DED' },
-  INT: { label: 'Intercom / Entry Stub', defaultAff: 1.35, prefix: 'INT', defaultCircuit: 'LOW-V' }
+  DP: { label: '2× Power Outlet', labelEl: 'Διπλή Πρίζα Σούκο', defaultAff: 0.3, prefix: 'E', defaultCircuit: 'P-NEW' },
+  SP: { label: '1× Power Outlet', labelEl: 'Μονή Πρίζα Σούκο', defaultAff: 0.3, prefix: 'E', defaultCircuit: 'P-NEW' },
+  NET: { label: 'Data / RJ45', labelEl: 'Δίκτυο Cat6 (RJ45)', defaultAff: 0.3, prefix: 'N', defaultCircuit: 'DATA' },
+  TV: { label: 'TV / Media Box', labelEl: 'Παροχή TV / Media', defaultAff: 1.4, prefix: 'TV', defaultCircuit: 'P-FRONT' },
+  SW1: { label: '1-Way Switch', labelEl: 'Απλός Διακόπτης', defaultAff: 1.15, prefix: 'S', defaultCircuit: 'L-NEW' },
+  SW2: { label: 'Dimmer / 2-Way Switch', labelEl: 'Αλε-Ρετούρ / Ντίμερ', defaultAff: 1.15, prefix: 'S', defaultCircuit: 'L-NEW' },
+  CL: { label: 'Ceiling Light Point', labelEl: 'Φωτιστικό Οροφής', defaultAff: 2.93, prefix: 'L', defaultCircuit: 'L-NEW' },
+  LED: { label: 'Indirect LED Cove', labelEl: 'Κρυφός Φωτισμός LED', defaultAff: 2.67, prefix: 'LED', defaultCircuit: 'L-BACK' },
+  WL: { label: 'Wall Sconce', labelEl: 'Απλίκα Τοίχου', defaultAff: 1.85, prefix: 'WL', defaultCircuit: 'L-BACK' },
+  AC: { label: 'AC Dedicated Spur', labelEl: 'Γραμμή A/C 16A', defaultAff: 2.35, prefix: 'AC', defaultCircuit: 'AC-DED' },
+  INT: { label: 'Intercom / Entry Stub', labelEl: 'Θυροτηλέφωνο', defaultAff: 1.35, prefix: 'INT', defaultCircuit: 'LOW-V' }
 };
 
 export const FURNITURE_DEFAULTS = {
@@ -74,6 +76,7 @@ export const SNAPSHOT_AUTHOR_KEY = 'counseling_room_author_v1';
 export const LOCAL_CONFIG_STORAGE_KEY = 'counseling_room_config_draft_v1';
 export const LOCAL_DRAFT_STORAGE_KEY = 'counseling_room_draft_v2';
 export const TUTORIAL_SEEN_KEY = 'counseling_room_tour_v1';
+export const CONTRACTOR_LANG_STORAGE_KEY = 'counseling_room_contractor_lang_v1';
 
 export const EMPTY_ROOM_PRESET_ID = 'option-0-empty';
 export const PROPOSAL_PRESET_ID = 'active-proposal-layout';

@@ -85,6 +85,14 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
   backLamp.position.set(6.7, 2.35, 1.61);
   scene.add(backLamp);
 
+  const ledCoveLight1 = new THREE.PointLight('#ffd296', 0, 5.0, 1.5);
+  ledCoveLight1.visible = false;
+  scene.add(ledCoveLight1);
+
+  const ledCoveLight2 = new THREE.PointLight('#ffd296', 0, 5.0, 1.5);
+  ledCoveLight2.visible = false;
+  scene.add(ledCoveLight2);
+
   const roomGroup = new THREE.Group();
   const furnGroup = new THREE.Group();
   const elecGroup = new THREE.Group();
@@ -133,6 +141,8 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
   let currentTheme = document.body.dataset.theme === 'dark' ? 'dark' : 'light';
   let pendantActive = false;
   let pendantCoords = { frontX: 2.5, backX: 6.7, y: 2.12, z: 1.61 };
+  let ledCoveActive = false;
+  let ledCoveSpan = null;
   let windowGlassMatRef = null;
   let wallMatRef = null;
   let liningMatRef = null;
@@ -276,6 +286,26 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
         ref.shadeMat.emissiveIntensity = 0.45;
         if (ref.pointLight) ref.pointLight.intensity = 0;
       }
+    }
+    if (ledCoveActive && ledCoveSpan) {
+      const spanLen = Math.max(0.6, ledCoveSpan.x2 - ledCoveSpan.x1);
+      ledCoveLight1.position.set(ledCoveSpan.x1 + spanLen * 0.28, ledCoveSpan.y, ledCoveSpan.z);
+      ledCoveLight2.position.set(ledCoveSpan.x1 + spanLen * 0.72, ledCoveSpan.y, ledCoveSpan.z);
+      const coveColor = isNight ? '#ffc87a' : '#ffd296';
+      const coveIntensity = isNight ? 1.9 : 1.2;
+      const coveDistance = isNight ? 5.4 : 4.6;
+      for (const l of [ledCoveLight1, ledCoveLight2]) {
+        l.color.set(coveColor);
+        l.intensity = coveIntensity;
+        l.distance = coveDistance;
+        l.decay = 1.5;
+        l.visible = true;
+      }
+    } else {
+      ledCoveLight1.intensity = 0;
+      ledCoveLight1.visible = false;
+      ledCoveLight2.intensity = 0;
+      ledCoveLight2.visible = false;
     }
     updateMirrorBounceLighting();
   }
@@ -788,6 +818,8 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
         const pendRes = rebuildPendants(THREE, { pendantGroup, config, preset });
         pendantActive = pendRes.pendantActive;
         pendantCoords = pendRes.pendantCoords;
+        ledCoveActive = Boolean(pendRes.ledCoveActive);
+        ledCoveSpan = pendRes.ledCoveSpan || null;
       }
       applyLighting();
     },

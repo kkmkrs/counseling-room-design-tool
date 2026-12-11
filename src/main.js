@@ -1,4 +1,4 @@
-import { THEME_STORAGE_KEY, SNAPSHOT_AUTHOR_KEY } from './constants.js';
+import { THEME_STORAGE_KEY, CONTRACTOR_LANG_STORAGE_KEY, SNAPSHOT_AUTHOR_KEY } from './constants.js';
 import { $, showToast } from './utils.js';
 import { state, loadConfig, getActivePreset, setDirty, updateHistoryButtons } from './state.js';
 import { setupPlanInteraction } from './plan2d.js';
@@ -10,6 +10,7 @@ import {
   selectItem,
   switchTab,
   setTheme,
+  setContractorLang,
   setStage,
   setPlacementType,
   isMobileViewport,
@@ -76,11 +77,14 @@ async function init() {
     const openedShare = await handleShareHash(true);
 
     let savedTheme = 'light';
+    let savedLang = 'en';
     try {
       const savedAuthor = localStorage.getItem(SNAPSHOT_AUTHOR_KEY);
       if (savedAuthor && $('snap-author')) $('snap-author').value = savedAuthor;
       const t = localStorage.getItem(THEME_STORAGE_KEY);
       if (t === 'light' || t === 'dark') savedTheme = t;
+      const cl = localStorage.getItem(CONTRACTOR_LANG_STORAGE_KEY);
+      if (cl === 'en' || cl === 'el') savedLang = cl;
     } catch {
       // Ignore storage errors
     }
@@ -98,6 +102,7 @@ async function init() {
     renderSnapshotsUI(() => refreshAll({ inspector: true, dirty: true }));
     setDirty(false);
     updateHistoryButtons();
+    setContractorLang(savedLang, { persist: false });
     setTheme(savedTheme, { persist: false });
     setStage('design');
     if (isMobileViewport()) {

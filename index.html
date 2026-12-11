@@ -325,16 +325,17 @@
               </label>
               <label class="checkbox-inline" style="margin-top:8px;">
                 <input id="toggle-ceiling-pendants" type="checkbox" checked />
-                Pendant Lights
+                Ceiling Lights
               </label>
               <div id="pendant-controls">
                 <label class="field" style="margin-top:6px;">
-                  <span>Pendant Style</span>
+                  <span>Fixture Style</span>
                   <select id="pendant-style">
                     <option value="linen-dome">Wide Linen Dome</option>
                     <option value="paper-lantern">Rice-Paper Lantern (Akari)</option>
                     <option value="opal-globe">Opal Glass Globe + Brass</option>
                     <option value="linear-bar">Slim Linear Light Bar (1.15 m)</option>
+                    <option value="flush-drum">Semi-Flush Ceiling Shade</option>
                   </select>
                 </label>
                 <label class="field" id="pendant-height-wrap" style="margin-top:6px;">
@@ -342,6 +343,10 @@
                   <input id="pendant-height" type="range" min="1.70" max="2.55" step="0.05" value="2.10" />
                 </label>
               </div>
+              <label class="checkbox-inline" style="margin-top:8px;">
+                <input id="toggle-led-cove" type="checkbox" checked />
+                LED Beam Cove Light
+              </label>
             </div>
           </details>
 
@@ -396,6 +401,14 @@
         <!-- TAB: ELECTRICAL -->
         <section class="tab-pane" id="tab-electrical" role="tabpanel">
           <div class="panel-group">
+            <h3>Contractor Pack Language</h3>
+            <div class="segmented segmented-2" id="sidebar-lang-group" role="group" aria-label="Contractor pack language">
+              <button type="button" data-contractor-lang="en" class="active">English</button>
+              <button type="button" data-contractor-lang="el">Ελληνικά</button>
+            </div>
+          </div>
+
+          <div class="panel-group">
             <h3>Layer Visibility</h3>
             <div class="toggle-list">
               <label><input type="checkbox" id="layer-electrical" checked /> Electrical Plan &amp; Symbols</label>
@@ -412,9 +425,11 @@
               <button type="button" class="elec-btn" data-place-elec="DP"><span>2× Outlet</span><small>30 cm AFF</small></button>
               <button type="button" class="elec-btn" data-place-elec="SP"><span>1× Outlet</span><small>30 cm AFF</small></button>
               <button type="button" class="elec-btn" data-place-elec="NET"><span>Data / RJ45</span><small>30 cm AFF</small></button>
+              <button type="button" class="elec-btn" data-place-elec="TV"><span>TV / Media</span><small>140 cm AFF</small></button>
               <button type="button" class="elec-btn" data-place-elec="SW1"><span>1-Way Switch</span><small>115 cm AFF</small></button>
               <button type="button" class="elec-btn" data-place-elec="SW2"><span>Dimmer / 2-Way</span><small>115 cm AFF</small></button>
               <button type="button" class="elec-btn" data-place-elec="CL"><span>Ceiling Light</span><small>293 cm AFF</small></button>
+              <button type="button" class="elec-btn" data-place-elec="LED"><span>LED Cove</span><small>267 cm AFF</small></button>
               <button type="button" class="elec-btn" data-place-elec="WL"><span>Wall Sconce</span><small>185 cm AFF</small></button>
               <button type="button" class="elec-btn" data-place-elec="AC"><span>AC Spur</span><small>235 cm AFF</small></button>
               <button type="button" class="elec-btn" data-place-elec="INT"><span>Intercom / Entry</span><small>135 cm AFF</small></button>
@@ -545,16 +560,16 @@
           <strong id="plan-title">2D Floor Plan</strong>
           <div class="legend-inline">
             <span class="engineer-only-inline"><i class="dot dot-new"></i> Planned Electrical</span>
+            <button id="btn-scale-human-2d" class="btn btn-xs" type="button" aria-pressed="false" title="Show a 1.70 m person for scale — drag it around the plan">
+              <svg width="11" height="12" viewBox="0 0 12 14" fill="currentColor" aria-hidden="true"><circle cx="6" cy="2.2" r="1.9" /><path d="M3.2 5.2h5.6l-.7 4.3H7.3L7 14H5l-.3-4.5h-.8z" /></svg>
+              <span class="btn-label">Person</span>
+            </button>
             <button id="btn-toggle-orientation" class="btn btn-xs" type="button" title="Toggle 2D plan between Portrait and Landscape">
               <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12.5 5.5A5 5 0 1 0 13 9" />
                 <path d="M10 5.5h3v-3" />
               </svg>
               <span class="btn-label">Portrait</span>
-            </button>
-            <button id="btn-scale-human-2d" class="btn btn-xs" type="button" aria-pressed="false" title="Show a 1.70 m person for scale — drag it around the plan">
-              <svg width="11" height="12" viewBox="0 0 12 14" fill="currentColor" aria-hidden="true"><circle cx="6" cy="2.2" r="1.9" /><path d="M3.2 5.2h5.6l-.7 4.3H7.3L7 14H5l-.3-4.5h-.8z" /></svg>
-              <span class="btn-label">Person</span>
             </button>
           </div>
         </div>
@@ -614,8 +629,15 @@
         <div class="elevations-scroll">
           <div class="card">
             <div class="card-head">
-              <h3>Wall Elevations</h3>
-              <span class="muted-note" id="elev-height-note">0.00 m – 2.93 m</span>
+              <h3 id="elevations-card-title">Wall Elevations</h3>
+              <div class="elev-toolbar">
+                <span class="muted-note" id="elev-height-note">0.00 m – 2.93 m</span>
+                <div class="segmented segmented-xs" id="elev-lang-group" role="group" aria-label="Contractor pack language">
+                  <button type="button" data-contractor-lang="en" class="active">EN</button>
+                  <button type="button" data-contractor-lang="el">ΕΛ</button>
+                </div>
+                <button id="btn-print-elevations" class="btn btn-xs btn-primary" type="button" title="Print 3-page Contractor PDF">Print PDF</button>
+              </div>
             </div>
             <div id="elevations-stage" class="elevations-stage">
               <svg id="elevations-svg" xmlns="http://www.w3.org/2000/svg"></svg>
@@ -624,11 +646,11 @@
 
           <div class="card">
             <div class="card-head">
-              <h3>Electrical Schedule</h3>
+              <h3 id="schedule-card-title">Electrical Schedule</h3>
             </div>
             <div class="table-wrap">
               <table class="schedule-table" id="schedule-table">
-                <thead>
+                <thead id="schedule-table-head">
                   <tr>
                     <th>Code</th>
                     <th>Type</th>
@@ -647,19 +669,19 @@
 
           <div class="card">
             <div class="card-head">
-              <h3>Renovation Scope</h3>
+              <h3 id="scope-card-title">Renovation Scope</h3>
             </div>
             <div id="scope-list" class="scope-list"></div>
           </div>
 
           <div class="card">
             <div class="card-head">
-              <h3>Furniture Guide</h3>
+              <h3 id="furniture-card-title">Furniture Guide</h3>
               <span class="muted-note" id="furn-width-note"></span>
             </div>
             <div class="table-wrap">
               <table class="schedule-table" id="furniture-table">
-                <thead>
+                <thead id="furniture-table-head">
                   <tr>
                     <th>Zone</th>
                     <th>Item</th>

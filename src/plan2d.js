@@ -10,6 +10,7 @@ import {
 } from './geometry.js';
 import { state, getActivePreset, getActiveFinishes, captureSnapshotState, pushHistory } from './state.js';
 import { clampHumanToRoom, syncHumanTo3D } from './scale-human.js';
+import { getContractorStrings } from './i18n.js';
 
 export function drawDimLine(parent, x1, y1, x2, y2, label, offset = 0, vertical = false, warn = false, portrait = false, dark = false) {
   const g = svgEl('g', { class: 'dim-group' }, parent);
@@ -310,6 +311,17 @@ function drawElectricalSymbol2D(parent, item, room, partition, selected, portrai
     svgEl('circle', { cx: sx, cy: sy, r: 9, fill: '#fffbeb', stroke: color, 'stroke-width': 1.8 }, g);
     svgEl('line', { x1: sx - 6, y1: sy - 6, x2: sx + 6, y2: sy + 6, stroke: color, 'stroke-width': 1.4 }, g);
     svgEl('line', { x1: sx + 6, y1: sy - 6, x2: sx - 6, y2: sy + 6, stroke: color, 'stroke-width': 1.4 }, g);
+  } else if (item.type === 'TV') {
+    svgEl('rect', { x: sx - 9, y: sy - 5.5, width: 18, height: 11, rx: 2, fill: '#f1f5f9', stroke: color, 'stroke-width': 1.7 }, g);
+    const t = svgEl('text', {
+      x: sx, y: sy + 0.5, 'text-anchor': 'middle', 'dominant-baseline': 'central',
+      'font-size': 7, 'font-weight': '700', fill: color,
+      transform: portrait ? `rotate(90 ${sx} ${sy})` : undefined
+    }, g);
+    t.textContent = 'TV';
+  } else if (item.type === 'LED') {
+    svgEl('rect', { x: sx - 11, y: sy - 3, width: 22, height: 6, rx: 2, fill: '#fef3c7', stroke: '#d97706', 'stroke-width': 1.6 }, g);
+    svgEl('line', { x1: sx - 8, y1: sy, x2: sx + 8, y2: sy, stroke: '#f59e0b', 'stroke-width': 1.8 }, g);
   } else if (item.type === 'WL') {
     svgEl('circle', { cx: sx, cy: sy, r: 6.5, fill: '#fffbeb', stroke: color, 'stroke-width': 1.7 }, g);
     svgEl('line', { x1: sx - 5, y1: sy, x2: sx + 5, y2: sy, stroke: color, 'stroke-width': 1.3 }, g);
@@ -453,8 +465,10 @@ export function renderPlanSVG(svgTarget, options = {}) {
     forceDimensions = false,
     forceElectrical = false,
     interactive = true,
-    portrait = state.planPortrait
+    portrait = state.planPortrait,
+    contractorLang = (forceElectrical || state.stage === 'engineer') ? state.contractorLang : 'en'
   } = options;
+  const str = getContractorStrings(contractorLang);
   if (!svgTarget || !state.config) return;
   const { room } = state.config;
   const preset = getActivePreset();
@@ -591,7 +605,7 @@ export function renderPlanSVG(svgTarget, options = {}) {
     const centers = getPendantCenters(room, part);
     const hangH = clamp(Number(preset.pendantHeight ?? 2.10), 1.70, 2.55);
     const pStyle = preset.pendantStyle || 'linen-dome';
-    const pRad = pStyle === 'paper-lantern' ? 0.25 : pStyle === 'opal-globe' ? 0.17 : 0.24;
+    const pRad = pStyle === 'paper-lantern' ? 0.25 : pStyle === 'opal-globe' ? 0.17 : pStyle === 'flush-drum' ? 0.22 : 0.24;
     const pg = svgEl('g', { id: 'pendant-layer', 'pointer-events': 'none' }, world);
     for (const cxPos of centers) {
       const pxC = wx(cxPos);
@@ -618,7 +632,31 @@ export function renderPlanSVG(svgTarget, options = {}) {
         'font-size': 9.5, 'font-weight': '700',
         transform: portrait ? `rotate(90 ${pxC} ${pyC})` : undefined
       }, pg);
-      txt.textContent = `${hangH.toFixed(2)}m`;
+      txt.textContent = pStyle === 'flush-drum' ? 'Flush' : `${hangH.toFixed(2)}m`;
+    }
+  }
+
+  const ledCoveOn = preset.showLedCove !== undefined
+    ? Boolean(preset.showLedCove)
+    : (preset.electrical || []).some((e) => e.type === 'LED');
+  if (ledCoveOn) {
+    const bottomBeam = (room.beams || []).find((b) => b.id === 'beam-bottom');
+    const beamY = bottomBeam ? (bottomBeam.y ?? W - 0.16) : (W - 0.16);
+    const x1 = part && part.type !== 'none'
+      ? clamp(Math.max(part.x + 0.24, 5.30), 0.3, L - 0.8)
+      : clamp(L * 0.59, 0.3, L - 0.8);
+    const x2 = L - 0.12;
+    if (x2 - x1 > 0.4) {
+      const lg = svgEl('g', { id: 'led-cove-layer', 'pointer-events': 'none' }, world);
+      const ly = wy(beamY - 0.03);
+      svgEl('line', {
+        x1: wx(x1), y1: ly, x2: wx(x2), y2: ly,
+        stroke: '#f59e0b', 'stroke-width': 4, 'stroke-opacity': 0.28, 'stroke-linecap': 'round'
+      }, lg);
+      svgEl('line', {
+        x1: wx(x1), y1: ly, x2: wx(x2), y2: ly,
+        stroke: '#d97706', 'stroke-width': 1.8, 'stroke-dasharray': '6,3'
+      }, lg);
     }
   }
 
@@ -670,7 +708,7 @@ export function renderPlanSVG(svgTarget, options = {}) {
     if (spWalls.includes('top')) {
       svgEl('rect', { x: wx(0), y: wy(0), width: px(L), height: spThick, fill: '#0f766e', 'fill-opacity': 0.18, stroke: '#0f766e', 'stroke-width': 1, 'stroke-dasharray': '4,2' }, spG);
       const t = svgEl('text', { x: wx(L * 0.52), y: wy(0) + spThick + 9, 'font-size': 8, 'font-weight': '700', fill: '#0f766e', 'text-anchor': 'middle' }, spG);
-      t.textContent = 'SOUNDPROOFING LINING (~7.5 cm)';
+      t.textContent = str.planLabels.soundproofLining;
     }
     if (spWalls.includes('bottom')) {
       for (const [sx1, sx2] of getBottomWallSpans(room)) {
@@ -695,7 +733,7 @@ export function renderPlanSVG(svgTarget, options = {}) {
           x: cx1, y: cy1, 'text-anchor': 'middle', 'font-size': 7.5, 'font-weight': '700', fill: '#0f766e',
           transform: portrait ? `rotate(90 ${cx1} ${cy1})` : undefined
         }, spG);
-        ct1.textContent = 'ACOUSTIC CLOUD';
+        ct1.textContent = str.planLabels.acousticCloud;
       }
       if (cloudX + 2.75 < L - 0.15) {
         svgEl('rect', { x: wx(cloudX + 1.45), y: wy(0.95), width: px(1.25), height: px(0.85), rx: 6, fill: '#0f766e', 'fill-opacity': 0.08, stroke: '#0f766e', 'stroke-width': 1, 'stroke-dasharray': '5,3' }, spG);
@@ -704,7 +742,7 @@ export function renderPlanSVG(svgTarget, options = {}) {
           x: cx2, y: cy2, 'text-anchor': 'middle', 'font-size': 7.5, 'font-weight': '700', fill: '#0f766e',
           transform: portrait ? `rotate(90 ${cx2} ${cy2})` : undefined
         }, spG);
-        ct2.textContent = 'ACOUSTIC CLOUD';
+        ct2.textContent = str.planLabels.acousticCloud;
       }
     }
     if (sp.doorAcoustic) {
@@ -715,7 +753,7 @@ export function renderPlanSVG(svgTarget, options = {}) {
         'text-anchor': portrait ? 'middle' : undefined,
         transform: portrait ? `rotate(90 ${dx} ${dy})` : undefined
       }, spG);
-      dt.textContent = 'NEW ACOUSTIC DOOR';
+      dt.textContent = str.planLabels.acousticDoor;
     }
     if (sp.windowAcoustic) {
       const wt = svgEl('text', {
@@ -723,7 +761,7 @@ export function renderPlanSVG(svgTarget, options = {}) {
         'text-anchor': 'middle', 'font-size': 7.5, 'font-weight': '700', fill: dark ? '#60a5fa' : '#0369a1',
         transform: `rotate(${portrait ? 90 : -90} ${wx(L) + 20} ${wy(win.offsetFromTop + win.width / 2)})`
       }, spG);
-      wt.textContent = 'NEW ACOUSTIC WINDOW';
+      wt.textContent = str.planLabels.acousticWindow;
     }
   }
 

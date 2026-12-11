@@ -5,10 +5,12 @@ import {
   CHAIR_VARIANTS,
   FURNITURE_COLOR_SWATCHES,
   THEME_STORAGE_KEY,
+  CONTRACTOR_LANG_STORAGE_KEY,
   EMPTY_ROOM_PRESET_ID,
   PROPOSAL_PRESET_ID,
   SHARED_PRESET_ID
 } from './constants.js';
+import { getContractorStrings, normalizeContractorLang } from './i18n.js';
 import { startTutorial } from './tutorial.js';
 import { $, clamp, round2, escapeHtml, cloneData, showToast } from './utils.js';
 import { getZoneAreas, getMidColumnX, clampFurnitureToRoom } from './geometry.js';
@@ -149,6 +151,24 @@ export function switchTab(tabName) {
     b.setAttribute('aria-selected', String(isActive));
   });
   document.querySelectorAll('.tab-pane').forEach((p) => p.classList.toggle('active', p.id === `tab-${tabName}`));
+}
+
+export function setContractorLang(lang, { persist = true } = {}) {
+  const next = normalizeContractorLang(lang);
+  state.contractorLang = next;
+  if (persist) {
+    try {
+      localStorage.setItem(CONTRACTOR_LANG_STORAGE_KEY, next);
+    } catch {
+      // Ignore storage issues
+    }
+  }
+  document.querySelectorAll('[data-contractor-lang]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.contractorLang === next);
+  });
+  if (state.config) {
+    refreshAll({ inspector: false, dirty: false, groups: {} });
+  }
 }
 
 export function setTheme(theme, { persist = true } = {}) {
@@ -542,12 +562,21 @@ export function renderSidebarUI() {
   $('floor-type').value = finishes.floorType || 'terrazzo';
 
   const pendantsOn = preset.showPendants !== false;
+  const pStyle = preset.pendantStyle || 'linen-dome';
   $('toggle-ceiling-pendants').checked = pendantsOn;
   $('pendant-controls').classList.toggle('hidden', !pendantsOn);
-  $('pendant-style').value = preset.pendantStyle || 'linen-dome';
+  $('pendant-style').value = pStyle;
+  const heightWrap = $('pendant-height-wrap');
+  if (heightWrap) heightWrap.classList.toggle('hidden', pStyle === 'flush-drum');
   const pH = clamp(Number(preset.pendantHeight ?? 2.10), 1.70, 2.55);
   $('pendant-height').value = pH;
   $('pendant-height-val').textContent = `${pH.toFixed(2)} m`;
+  const ledCoveToggle = $('toggle-led-cove');
+  if (ledCoveToggle) {
+    ledCoveToggle.checked = preset.showLedCove !== undefined
+      ? Boolean(preset.showLedCove)
+      : (preset.electrical || []).some((e) => e.type === 'LED');
+  }
 
   const sp = preset.soundproofing || { walls: [] };
   const spWalls = sp.walls || [];
@@ -558,13 +587,30 @@ export function renderSidebarUI() {
   $('scope-door-window').checked = Boolean(sp.doorAcoustic || sp.windowAcoustic);
 
   const elec = preset.electrical || [];
-  const outletDataCount = elec.filter((e) => ['DP', 'SP', 'NET'].includes(e.type)).length;
-  const switchLightCount = elec.filter((e) => ['SW1', 'SW2', 'CL', 'WL', 'AC', 'INT'].includes(e.type)).length;
+  const outletDataCount = elec.filter((e) => ['DP', 'SP', 'NET', 'TV'].includes(e.type)).length;
+  const switchLightCount = elec.filter((e) => ['SW1', 'SW2', 'CL', 'LED', 'WL', 'AC', 'INT'].includes(e.type)).length;
   $('elec-counts').innerHTML = `
     <div class="elec-count-box"><strong>${outletDataCount}</strong><span>Outlets &amp; Data</span></div>
     <div class="elec-count-box"><strong>${switchLightCount}</strong><span>Switches &amp; Lights</span></div>
     <div class="elec-count-box"><strong>${elec.length}</strong><span>Total Points</span></div>
   `;
+
+  const str = getContractorStrings(state.contractorLang || 'en');
+  const elTitle = $('elevations-card-title');
+  if (elTitle) elTitle.innerHTML = str.elevationsTitle;
+  const schTitle = $('schedule-card-title');
+  if (schTitle) schTitle.innerHTML = str.scheduleTitle;
+  const scTitle = $('scope-card-title');
+  if (scTitle) scTitle.innerHTML = str.scopeTitle;
+  const fuTitle = $('furniture-card-title');
+  if (fuTitle) fuTitle.innerHTML = str.furnitureTitle;
+  const elHeightNote = $('elev-height-note');
+  if (elHeightNote) elHeightNote.textContent = str.elevationsSubtitle(room.height);
+  const printElevBtn = $('btn-print-elevations');
+  if (printElevBtn) printElevBtn.textContent = str.printButton;
+  document.querySelectorAll('[data-contractor-lang]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.contractorLang === (state.contractorLang || 'en'));
+  });
 
   $('room-verify-note').textContent = room.notes || '';
   $('room-length').value = room.length;
@@ -888,7 +934,7 @@ export function renderInspector() {
       .map((w) => `<option value="${escapeHtml(w)}" ${w === item.wall ? 'selected' : ''}>${escapeHtml(w.toUpperCase())}</option>`)
       .join('');
 
-    const isLight = item.type === 'CL' || item.type === 'WL';
+    const isLight = item.type === 'CL' || item.type === 'WL' || item.type === 'LED';
     const switches = (preset.electrical || []).filter((e) => e.type === 'SW1' || e.type === 'SW2');
     const switchOptions = `<option value="">None (Direct / Unlinked)</option>` + switches.map((sw) =>
       `<option value="${escapeHtml(sw.id)}" ${sw.id === item.switchId ? 'selected' : ''}>${escapeHtml(sw.code)} (${escapeHtml(sw.wall.toUpperCase())})</option>`
@@ -928,6 +974,7 @@ export function renderInspector() {
         ` : ''}
         <label class="field"><span>Circuit ID</span><input id="ins-circuit" type="text" value="${escapeHtml(item.circuit || '')}" /></label>
         <label class="field"><span>Contractor Notes</span><textarea id="ins-notes" rows="2">${escapeHtml(item.notes || '')}</textarea></label>
+        <label class="field"><span>Greek Contractor Notes (ΕΛ)</span><textarea id="ins-notes-el" rows="2">${escapeHtml(item.notesEl || '')}</textarea></label>
         <button id="ins-delete" class="btn btn-sm btn-danger" type="button" style="width:100%;">Delete Point</button>
       </div>
     `;
@@ -1006,6 +1053,12 @@ export function renderInspector() {
     $('ins-notes').addEventListener('input', (e) => {
       if (!notesPushed) { pushHistory(); notesPushed = true; }
       item.notes = e.target.value;
+      refreshAll({ inspector: false, dirty: true, groups: { electrical: true } });
+    });
+    let notesElPushed = false;
+    $('ins-notes-el').addEventListener('input', (e) => {
+      if (!notesElPushed) { pushHistory(); notesElPushed = true; }
+      item.notesEl = e.target.value;
       refreshAll({ inspector: false, dirty: true, groups: { electrical: true } });
     });
     $('ins-delete').addEventListener('click', () => {
@@ -1266,6 +1319,15 @@ export function bindUIEvents() {
     refreshAll({ inspector: true, dirty: true, groups: { pendants: true } });
   });
 
+  const ledCoveToggle = $('toggle-led-cove');
+  if (ledCoveToggle) {
+    ledCoveToggle.addEventListener('change', (e) => {
+      pushHistory();
+      getActivePreset().showLedCove = e.target.checked;
+      refreshAll({ inspector: true, dirty: true, groups: { pendants: true } });
+    });
+  }
+
   $('pendant-style').addEventListener('change', (e) => {
     pushHistory();
     getActivePreset().pendantStyle = e.target.value;
@@ -1442,6 +1504,10 @@ export function bindUIEvents() {
   bindLayer('layer-zones', 'zones');
   bindLayer('layer-furniture', 'furniture');
   bindLayer('layer-3d-electrical', 'electrical3d');
+
+  document.querySelectorAll('[data-contractor-lang]').forEach((btn) => {
+    btn.addEventListener('click', () => setContractorLang(btn.dataset.contractorLang));
+  });
 
   document.querySelectorAll('[data-place-elec]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -1647,6 +1713,13 @@ export function bindUIEvents() {
     buildPrintPack();
     window.print();
   });
+  const printElevBtn = $('btn-print-elevations');
+  if (printElevBtn) {
+    printElevBtn.addEventListener('click', () => {
+      buildPrintPack();
+      window.print();
+    });
+  }
 
   window.addEventListener('beforeprint', buildPrintPack);
 
