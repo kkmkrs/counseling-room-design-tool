@@ -1385,7 +1385,7 @@ body[data-theme="dark"] #counseling-seating-palette .elec-btn.active small {
 }
 
 .workspace.view-split {
-  grid-template-columns: var(--split-2d, 43%) 10px minmax(0, 1fr);
+  grid-template-columns: var(--split-2d, 34%) 10px minmax(0, 1fr);
   grid-template-rows: 1fr;
   gap: 0;
 }

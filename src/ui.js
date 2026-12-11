@@ -261,6 +261,15 @@ export function setSidebarCollapsed(collapsed) {
   if (state.viewer3d) state.viewer3d.resize();
 }
 
+function syncOrientationButton() {
+  const btn = $('btn-toggle-orientation');
+  if (!btn) return;
+  const text = state.planPortrait ? 'Portrait' : 'Landscape';
+  const lbl = btn.querySelector('.btn-label');
+  if (lbl) lbl.textContent = text;
+  else btn.textContent = text;
+}
+
 export function setViewMode(mode) {
   state.viewMode = mode;
   document.querySelectorAll('#view-mode-group button').forEach((b) => {
@@ -268,6 +277,15 @@ export function setViewMode(mode) {
   });
   const ws = $('workspace');
   if (ws) ws.className = `workspace view-${mode}`;
+  if (mode === '2d' && state.planPortrait) {
+    state.planPortrait = false;
+    syncOrientationButton();
+    renderPlanSVG($('plan-svg'), { interactive: true });
+  } else if (mode === 'split' && !state.planPortrait) {
+    state.planPortrait = true;
+    syncOrientationButton();
+    renderPlanSVG($('plan-svg'), { interactive: true });
+  }
   if (state.viewer3d) state.viewer3d.resize();
 }
 
@@ -1256,10 +1274,7 @@ export function bindUIEvents() {
 
   $('btn-toggle-orientation').addEventListener('click', () => {
     state.planPortrait = !state.planPortrait;
-    const lbl = $('btn-toggle-orientation').querySelector('.btn-label');
-    const text = state.planPortrait ? 'Portrait' : 'Landscape';
-    if (lbl) lbl.textContent = text;
-    else $('btn-toggle-orientation').textContent = text;
+    syncOrientationButton();
     renderPlanSVG($('plan-svg'), { interactive: true });
   });
 
@@ -1593,7 +1608,7 @@ export function bindUIEvents() {
       const onMove = (ev) => {
         const rect = workspace.getBoundingClientRect();
         if (!rect.width) return;
-        const pct = clamp(((ev.clientX - rect.left) / rect.width) * 100, 24, 74);
+        const pct = clamp(((ev.clientX - rect.left) / rect.width) * 100, 22, 74);
         workspace.style.setProperty('--split-2d', `${pct.toFixed(1)}%`);
         if (state.viewer3d) state.viewer3d.resize();
       };
