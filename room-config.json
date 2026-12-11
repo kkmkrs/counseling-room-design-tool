@@ -1446,7 +1446,7 @@
       "counselingSeating": "alcove-refuge",
       "showPendants": true,
       "pendantStyle": "paper-lantern",
-      "pendantHeight": 2.05,
+      "pendantHeight": 1.7,
       "finishes": {
         "wallColor": "#F4EFE6",
         "floorType": "terrazzo",
