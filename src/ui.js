@@ -173,7 +173,7 @@ export function setTheme(theme, { persist = true } = {}) {
 
 let walkRestoreLayout = null;
 
-export function updateWalkthroughButton(active) {
+export function updateWalkthroughButton(active, restoredPreset = null) {
   const btn = $('btn-walkthrough');
   if (btn) {
     btn.classList.toggle('active', active);
@@ -197,16 +197,23 @@ export function updateWalkthroughButton(active) {
         if (state.viewer3d) state.viewer3d.resize();
       });
     }
-  } else if (walkRestoreLayout) {
-    const prev = walkRestoreLayout;
-    walkRestoreLayout = null;
-    if (state.viewMode !== prev.viewMode) setViewMode(prev.viewMode);
-    if (shell && shell.classList.contains('sidebar-collapsed') !== prev.sidebarCollapsed) {
-      setSidebarCollapsed(prev.sidebarCollapsed);
+  } else {
+    if (restoredPreset) {
+      document.querySelectorAll('#cam-presets button[data-cam]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.cam === restoredPreset);
+      });
     }
-    requestAnimationFrame(() => {
-      if (state.viewer3d) state.viewer3d.resize();
-    });
+    if (walkRestoreLayout) {
+      const prev = walkRestoreLayout;
+      walkRestoreLayout = null;
+      if (state.viewMode !== prev.viewMode) setViewMode(prev.viewMode);
+      if (shell && shell.classList.contains('sidebar-collapsed') !== prev.sidebarCollapsed) {
+        setSidebarCollapsed(prev.sidebarCollapsed);
+      }
+      requestAnimationFrame(() => {
+        if (state.viewer3d) state.viewer3d.resize();
+      });
+    }
   }
 }
 
@@ -1627,7 +1634,7 @@ export function bindUIEvents() {
 
     if (e.key === 'Escape') {
       if (state.viewer3d && state.viewer3d.isWalkthroughActive && state.viewer3d.isWalkthroughActive()) {
-        state.viewer3d.stopWalkthrough();
+        state.viewer3d.stopWalkthrough({ returnToPreset: 'overview' });
         return;
       }
       if (state.placementType) {

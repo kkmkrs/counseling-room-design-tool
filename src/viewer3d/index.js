@@ -29,11 +29,21 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
   renderer.toneMappingExposure = 1.05;
   container.appendChild(renderer.domElement);
 
+  const WHEEL_ZOOM_SPEED = 0.9;
+  const MIDDLE_ZOOM_SPEED = 4.2;
+
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
-  controls.dampingFactor = 0.07;
+  controls.dampingFactor = 0.08;
+  controls.screenSpacePanning = false;
+  controls.zoomToCursor = true;
+  controls.minDistance = 0.45;
+  controls.maxDistance = 18;
+  controls.zoomSpeed = WHEEL_ZOOM_SPEED;
+  controls.panSpeed = 0.85;
+  controls.rotateSpeed = 0.72;
   controls.target.set(4.1, 0.5, 2.0);
-  controls.maxPolarAngle = Math.PI * 0.62;
+  controls.maxPolarAngle = Math.PI * 0.56;
   controls.addEventListener('start', () => {
     camAnim = null;
     stopWalkthrough();
@@ -282,18 +292,63 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
 
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
+  const _upVec = new THREE.Vector3(0, 1, 0);
+  const _fwd = new THREE.Vector3();
+  const _right = new THREE.Vector3();
+  const _move = new THREE.Vector3();
+  const _dir = new THREE.Vector3();
+  const _clampedTarget = new THREE.Vector3();
+  const _targetDelta = new THREE.Vector3();
+  const moveKeys = new Set();
+  const NAV_KEYS = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright']);
+  let lastFrameTime = performance.now();
   let downPos = null;
+  let middleZooming = false;
+  let lastMiddleDist = null;
+
+  function getRoomDims() {
+    return (lastConfig && lastConfig.room) || { length: 8.61, width: 3.22, height: 2.93 };
+  }
+
+  function nudgeTargetForward(step) {
+    const { length: L, width: W, height: H } = getRoomDims();
+    _dir.subVectors(controls.target, camera.position);
+    if (_dir.lengthSq() < 1e-6) return;
+    _dir.normalize();
+    controls.target.addScaledVector(_dir, step);
+    controls.target.set(
+      clamp(controls.target.x, -0.4, L + 0.4),
+      clamp(controls.target.y, 0.2, H - 0.3),
+      clamp(controls.target.z, -0.4, W + 0.4)
+    );
+  }
+
+  function endMiddleZoom() {
+    if (!middleZooming) return;
+    middleZooming = false;
+    lastMiddleDist = null;
+    controls.zoomSpeed = WHEEL_ZOOM_SPEED;
+  }
+
+  function setPointerFromEvent(e) {
+    const rect = renderer.domElement.getBoundingClientRect();
+    pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  }
 
   renderer.domElement.addEventListener('pointerdown', (e) => {
     downPos = { x: e.clientX, y: e.clientY };
+    if (e.button === 1) {
+      middleZooming = true;
+      lastMiddleDist = camera.position.distanceTo(controls.target);
+      controls.zoomSpeed = MIDDLE_ZOOM_SPEED;
+    }
   });
   renderer.domElement.addEventListener('pointerup', (e) => {
     if (!downPos || !onSelect) return;
     const dist = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
     if (dist > 6) return;
-    const rect = renderer.domElement.getBoundingClientRect();
-    pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-    pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    setPointerFromEvent(e);
     raycaster.setFromCamera(pointer, camera);
     const hits = raycaster.intersectObjects([furnGroup, elecGroup], true);
     for (const h of hits) {
@@ -302,6 +357,71 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
         break;
       }
     }
+  });
+
+  // Push-through scroll zoom: nudge orbit pivot forward when zoomed close so scroll never hits an invisible wall
+  renderer.domElement.addEventListener('wheel', (e) => {
+    if (e.deltaY >= 0 || walkState) return;
+    const dist = camera.position.distanceTo(controls.target);
+    if (dist >= 1.65) return;
+    camAnim = null;
+    nudgeTargetForward(clamp((1.65 - dist) * 0.32 + 0.12, 0.12, 0.42));
+  }, { passive: true });
+
+  // Double-click any item or floor spot to center the orbit pivot there
+  renderer.domElement.addEventListener('dblclick', (e) => {
+    setPointerFromEvent(e);
+    raycaster.setFromCamera(pointer, camera);
+    const { length: L, width: W, height: H } = getRoomDims();
+    const hits = raycaster.intersectObjects([furnGroup, roomGroup, partGroup], true);
+    const hit = hits.find((h) => (
+      h.point.y < H - 0.15 &&
+      h.point.x >= -0.2 && h.point.x <= L + 0.2 &&
+      h.point.z >= -0.2 && h.point.z <= W + 0.2
+    ));
+    if (!hit) return;
+    stopWalkthrough();
+    if (onCameraInteract) onCameraInteract();
+    const nextTarget = new THREE.Vector3(
+      clamp(hit.point.x, -0.3, L + 0.3),
+      clamp(hit.point.y, 0.35, H - 0.45),
+      clamp(hit.point.z, -0.3, W + 0.3)
+    );
+    _dir.subVectors(camera.position, controls.target);
+    const curDist = _dir.length() || 2.5;
+    _dir.normalize();
+    const desiredDist = clamp(curDist * 0.65, 1.35, 3.2);
+    const nextPos = nextTarget.clone().addScaledVector(_dir, desiredDist);
+    nextPos.y = Math.max(0.75, nextPos.y);
+    camAnim = {
+      fromPos: camera.position.clone(),
+      toPos: nextPos,
+      fromTarget: controls.target.clone(),
+      toTarget: nextTarget,
+      t: 0
+    };
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable)) return;
+    const tourRoot = document.getElementById('tour-root');
+    if (tourRoot && !tourRoot.classList.contains('hidden')) return;
+    if (container.clientWidth === 0 || container.clientHeight === 0) return;
+    const key = e.key.toLowerCase();
+    if (!NAV_KEYS.has(key)) return;
+    if (key.startsWith('arrow')) e.preventDefault();
+    moveKeys.add(key);
+  });
+  window.addEventListener('keyup', (e) => {
+    moveKeys.delete(e.key.toLowerCase());
+  });
+  window.addEventListener('pointerup', endMiddleZoom);
+  window.addEventListener('pointercancel', endMiddleZoom);
+  window.addEventListener('blur', () => {
+    moveKeys.clear();
+    endMiddleZoom();
   });
 
   function buildWalkthrough(config, preset) {
@@ -357,7 +477,7 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
     return 1;
   }
 
-  function stopWalkthrough() {
+  function stopWalkthrough({ returnToPreset = null } = {}) {
     if (!walkState) return;
     if (walkState.isFolding && walkState.origFoldTarget === 0) {
       foldTarget = walkState.origFoldTarget;
@@ -365,7 +485,8 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
     partitionDoorTarget = PARTITION_DOOR_REST;
     entryDoorTarget = ENTRY_DOOR_REST;
     walkState = null;
-    if (onWalkthroughChange) onWalkthroughChange(false);
+    if (onWalkthroughChange) onWalkthroughChange(false, returnToPreset);
+    if (returnToPreset) setCameraPreset(returnToPreset);
   }
 
   function startWalkthrough() {
@@ -387,7 +508,7 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
   }
 
   function toggleWalkthrough() {
-    if (walkState) stopWalkthrough();
+    if (walkState) stopWalkthrough({ returnToPreset: 'overview' });
     else startWalkthrough();
   }
 
@@ -399,9 +520,9 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
     stopWalkthrough();
     const presets = {
       overview: { pos: [0.15, 8.1, -0.25], target: [4.1, 0.5, 2.0] },
-      door: { pos: [0.55, 1.6, 0.95], target: [6.4, 1.05, 1.6] },
+      door: { pos: [0.55, 1.6, 0.95], target: [2.92, 1.38, 1.21] },
       counseling: { pos: [5.35, 1.55, 2.45], target: [7.15, 0.85, 1.25] },
-      workspace: { pos: [4.55, 1.65, 2.45], target: [1.85, 0.8, 1.05] },
+      workspace: { pos: [4.55, 1.65, 2.45], target: [2.67, 1.06, 1.48] },
       top: { pos: [4.26, 10.5, 1.61], target: [4.3, 0.0, 1.61] }
     };
     const p = presets[name];
@@ -438,14 +559,17 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
 
   function animate() {
     requestAnimationFrame(animate);
+    const frameNow = performance.now();
+    const dt = Math.min(0.1, Math.max(0, (frameNow - lastFrameTime) / 1000));
+    lastFrameTime = frameNow;
     if (document.hidden || container.clientWidth === 0 || container.clientHeight === 0) {
-      if (walkState) walkState.lastTick = performance.now();
+      moveKeys.clear();
+      if (walkState) walkState.lastTick = frameNow;
       return;
     }
     if (walkState) {
-      const now = performance.now();
-      walkState.elapsed += Math.min(0.1, Math.max(0, (now - walkState.lastTick) / 1000));
-      walkState.lastTick = now;
+      walkState.elapsed += Math.min(0.1, Math.max(0, (frameNow - walkState.lastTick) / 1000));
+      walkState.lastTick = frameNow;
       if (walkState.elapsed < walkState.introDuration) {
         const k = 1 - Math.pow(1 - clamp(walkState.elapsed / walkState.introDuration, 0, 1), 3);
         camera.position.lerpVectors(walkState.fromPos, walkState.startPos, k);
@@ -468,7 +592,7 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
           partitionDoorTarget = nearPart ? 1.38 : PARTITION_DOOR_REST;
         }
         if (u >= 1) {
-          stopWalkthrough();
+          stopWalkthrough({ returnToPreset: 'overview' });
         }
       }
     } else if (camAnim) {
@@ -477,6 +601,42 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
       camera.position.lerpVectors(camAnim.fromPos, camAnim.toPos, k);
       controls.target.lerpVectors(camAnim.fromTarget, camAnim.toTarget, k);
       if (camAnim.t >= 1) camAnim = null;
+    }
+    if (!walkState && moveKeys.size > 0 && dt > 0) {
+      camAnim = null;
+      if (onCameraInteract) onCameraInteract();
+      camera.getWorldDirection(_fwd);
+      _fwd.y = 0;
+      if (_fwd.lengthSq() < 1e-6) _fwd.set(1, 0, 0);
+      _fwd.normalize();
+      _right.crossVectors(_fwd, _upVec).normalize();
+      _move.set(0, 0, 0);
+      if (moveKeys.has('w') || moveKeys.has('arrowup')) _move.add(_fwd);
+      if (moveKeys.has('s') || moveKeys.has('arrowdown')) _move.sub(_fwd);
+      if (moveKeys.has('d') || moveKeys.has('arrowright')) _move.add(_right);
+      if (moveKeys.has('a') || moveKeys.has('arrowleft')) _move.sub(_right);
+      if (_move.lengthSq() > 0) {
+        const curDist = camera.position.distanceTo(controls.target);
+        const speed = clamp(1.8 + curDist * 0.25, 2.0, 4.2);
+        _move.normalize().multiplyScalar(speed * dt);
+        camera.position.add(_move);
+        controls.target.add(_move);
+      }
+    }
+    const camDist = camera.position.distanceTo(controls.target);
+    controls.rotateSpeed = clamp(0.32 + camDist * 0.085, 0.35, 0.80);
+    if (!walkState && !camAnim) {
+      const { length: L, width: W, height: H } = getRoomDims();
+      _clampedTarget.set(
+        clamp(controls.target.x, -0.5, L + 0.5),
+        clamp(controls.target.y, 0.0, H),
+        clamp(controls.target.z, -0.5, W + 0.5)
+      );
+      _targetDelta.subVectors(_clampedTarget, controls.target);
+      if (_targetDelta.lengthSq() > 1e-8) {
+        controls.target.copy(_clampedTarget);
+        camera.position.add(_targetDelta);
+      }
     }
     if (Math.abs(foldCurrent - foldTarget) > 0.002) {
       foldCurrent += (foldTarget - foldCurrent) * 0.12;
@@ -495,6 +655,13 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
       camera.updateProjectionMatrix();
     }
     controls.update();
+    if (middleZooming && !walkState) {
+      const curDist = camera.position.distanceTo(controls.target);
+      if (lastMiddleDist !== null && curDist < 1.65 && curDist < lastMiddleDist - 0.002) {
+        nudgeTargetForward(clamp((lastMiddleDist - curDist) * 1.5, 0.02, 0.35));
+      }
+      lastMiddleDist = curDist;
+    }
     renderer.render(scene, camera);
   }
   animate();

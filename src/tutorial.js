@@ -18,7 +18,7 @@ const TOUR_STEPS = [
     selector: '#pane-3d',
     placement: 'left',
     title: 'Explore in 3D',
-    body: 'Drag to orbit, scroll to zoom, or use the camera dock below to jump inside.'
+    body: 'Drag to orbit, scroll or WASD to move, double-click to focus, or click Walk below.'
   },
   {
     selector: '.topbar-right',
