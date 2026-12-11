@@ -4,7 +4,7 @@ import {
   createWoodTexture,
   createFrostedGlassTexture,
   createGlassBrickTexture,
-  createNightCityTexture,
+  createWindowViewTexture,
   createSharedMaterials,
   disposeGroup
 } from './textures.js';
@@ -78,13 +78,27 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
   const pendantGroup = new THREE.Group();
   scene.add(roomGroup, furnGroup, elecGroup, partGroup, pendantGroup);
 
+  const windowViewReady = { day: false, night: false };
+  let windowBackdropMatRef = null;
+
   const textures = {
     terrazzoTex: createTerrazzoTexture(THREE),
     oakTex: createWoodTexture(THREE, '#bd9062', '#8f653c'),
     birchTex: createWoodTexture(THREE, '#dfd0b7', '#bda888'),
     frostedTex: createFrostedGlassTexture(THREE),
     brickTex: createGlassBrickTexture(THREE),
-    nightCityTex: createNightCityTexture(THREE)
+    windowViewDayTex: createWindowViewTexture(THREE, './src/window-view.jpg', () => {
+      windowViewReady.day = true;
+      if (windowBackdropMatRef) {
+        windowBackdropMatRef.uniforms.uDayReady.value = 1.0;
+      }
+    }),
+    windowViewNightTex: createWindowViewTexture(THREE, './src/window-view-night.jpg', () => {
+      windowViewReady.night = true;
+      if (windowBackdropMatRef) {
+        windowBackdropMatRef.uniforms.uNightReady.value = 1.0;
+      }
+    })
   };
   const sharedMats = createSharedMaterials(THREE);
 
@@ -92,7 +106,6 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
   let pendantActive = false;
   let pendantCoords = { frontX: 2.5, backX: 6.7, y: 2.12, z: 1.61 };
   let windowGlassMatRef = null;
-  let nightBackdropMesh = null;
   let wallMatRef = null;
   let liningMatRef = null;
   let partWallMatRef = null;
@@ -100,6 +113,7 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
   let activeMirrors = [];
 
   const PARTITION_DOOR_REST = 0.28;
+  const ENTRY_DOOR_REST = Math.PI * 0.36;
   let lastConfig = null;
   let lastPreset = null;
   let foldingPanels = [];
@@ -108,6 +122,9 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
   let partitionDoorPivot = null;
   let partitionDoorAngle = PARTITION_DOOR_REST;
   let partitionDoorTarget = PARTITION_DOOR_REST;
+  let entryDoorPivot = null;
+  let entryDoorAngle = ENTRY_DOOR_REST;
+  let entryDoorTarget = ENTRY_DOOR_REST;
   let walkState = null;
   let lastPresetId = null;
   let camAnim = null;
@@ -132,9 +149,11 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
 
       if (windowGlassMatRef) {
         windowGlassMatRef.color.set('#1a2436');
-        windowGlassMatRef.opacity = 0.42;
+        windowGlassMatRef.opacity = 0.24;
       }
-      if (nightBackdropMesh) nightBackdropMesh.visible = true;
+      if (windowBackdropMatRef) {
+        windowBackdropMatRef.uniforms.uNightMix.value = 1.0;
+      }
 
       if (pendantActive) {
         frontLamp.position.set(pendantCoords.frontX, pendantCoords.y, pendantCoords.z);
@@ -176,9 +195,11 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
 
       if (windowGlassMatRef) {
         windowGlassMatRef.color.set('#dff2ff');
-        windowGlassMatRef.opacity = 0.32;
+        windowGlassMatRef.opacity = 0.22;
       }
-      if (nightBackdropMesh) nightBackdropMesh.visible = false;
+      if (windowBackdropMatRef) {
+        windowBackdropMatRef.uniforms.uNightMix.value = 0.0;
+      }
 
       if (pendantActive) {
         frontLamp.position.set(pendantCoords.frontX, pendantCoords.y, pendantCoords.z);
@@ -300,15 +321,16 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
       : W * 0.48;
 
     const kfs = [
-      { time: 0.00, pos: [0.35, eyeY, doorZ], look: [Math.min(L - 0.5, 3.2), eyeY - 0.14, W * 0.50] },
-      { time: 0.16, pos: [Math.min(partX - 0.95, 2.85), eyeY, clamp(W * 0.46, 0.65, W - 0.65)], look: [Math.min(L - 0.4, partX + 0.9), eyeY - 0.14, passZ] },
-      { time: 0.32, pos: [partX, eyeY, passZ], look: [Math.min(L - 0.2, partX + 2.4), eyeY - 0.16, W * 0.52] },
-      { time: 0.46, pos: [Math.max(partX + 1.05, L - 2.05), eyeY, clamp(W * 0.50, 0.65, W - 0.65)], look: [L + 0.2, eyeY - 0.15, W * 0.48] },
-      { time: 0.54, pos: [Math.max(partX + 1.15, L - 1.75), eyeY, clamp(W * 0.55, 0.70, W - 0.65)], look: [Math.max(partX + 0.6, L - 2.1), eyeY - 0.14, W + 0.65] },
-      { time: 0.62, pos: [Math.max(partX + 0.95, L - 2.15), eyeY, clamp(passZ + 0.15, 0.65, W - 0.65)], look: [Math.max(0.5, partX - 1.3), eyeY - 0.14, passZ] },
-      { time: 0.75, pos: [partX, eyeY, passZ], look: [Math.max(0.2, partX - 2.5), eyeY - 0.14, W * 0.46] },
-      { time: 0.89, pos: [Math.min(partX - 0.95, 2.65), eyeY, clamp(W * 0.48, 0.65, W - 0.65)], look: [0.15, eyeY - 0.12, doorZ] },
-      { time: 1.00, pos: [Math.min(1.30, Math.max(0.85, partX * 0.35)), eyeY, doorZ], look: [0.0, eyeY - 0.10, doorZ] }
+      { time: 0.00, pos: [-1.45, eyeY, doorZ], look: [Math.min(L - 0.5, 3.6), eyeY - 0.14, W * 0.50] },
+      { time: 0.10, pos: [0.20, eyeY, doorZ], look: [Math.min(L - 0.4, 4.4), eyeY - 0.14, W * 0.50] },
+      { time: 0.22, pos: [Math.min(partX - 0.95, 2.85), eyeY, clamp(W * 0.46, 0.65, W - 0.65)], look: [Math.min(L - 0.4, partX + 0.9), eyeY - 0.14, passZ] },
+      { time: 0.36, pos: [partX, eyeY, passZ], look: [Math.min(L - 0.2, partX + 2.4), eyeY - 0.16, W * 0.52] },
+      { time: 0.49, pos: [Math.max(partX + 1.05, L - 2.05), eyeY, clamp(W * 0.50, 0.65, W - 0.65)], look: [L + 0.2, eyeY - 0.15, W * 0.48] },
+      { time: 0.56, pos: [Math.max(partX + 1.15, L - 1.75), eyeY, clamp(W * 0.55, 0.70, W - 0.65)], look: [Math.max(partX + 0.6, L - 2.1), eyeY - 0.14, W + 0.65] },
+      { time: 0.63, pos: [Math.max(partX + 0.95, L - 2.15), eyeY, clamp(passZ + 0.15, 0.65, W - 0.65)], look: [Math.max(0.5, partX - 1.3), eyeY - 0.14, passZ] },
+      { time: 0.76, pos: [partX, eyeY, passZ], look: [Math.max(0.2, partX - 2.5), eyeY - 0.14, W * 0.46] },
+      { time: 0.90, pos: [Math.min(partX - 0.95, 2.65), eyeY, clamp(W * 0.48, 0.65, W - 0.65)], look: [0.15, eyeY - 0.12, doorZ] },
+      { time: 1.00, pos: [Math.min(1.25, Math.max(0.85, partX * 0.35)), eyeY, doorZ], look: [-0.2, eyeY - 0.10, doorZ] }
     ];
 
     const posCurve = new THREE.CatmullRomCurve3(kfs.map((k) => new THREE.Vector3(...k.pos)), false, 'centripetal');
@@ -341,6 +363,7 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
       foldTarget = walkState.origFoldTarget;
     }
     partitionDoorTarget = PARTITION_DOOR_REST;
+    entryDoorTarget = ENTRY_DOOR_REST;
     walkState = null;
     if (onWalkthroughChange) onWalkthroughChange(false);
   }
@@ -349,13 +372,14 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
     if (walkState) stopWalkthrough();
     camAnim = null;
     const path = buildWalkthrough(lastConfig, lastPreset);
+    if (entryDoorPivot) entryDoorTarget = 0.22;
     walkState = {
       ...path,
       origFoldTarget: foldTarget,
       fromPos: camera.position.clone(),
       fromTarget: controls.target.clone(),
       introDuration: 0.85,
-      walkDuration: 17.5,
+      walkDuration: 19.0,
       elapsed: 0,
       lastTick: performance.now()
     };
@@ -432,6 +456,10 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
         walkState.posCurve.getPoint(s, camera.position);
         walkState.lookCurve.getPoint(s, controls.target);
 
+        const nearEntry = camera.position.x < 1.8;
+        if (entryDoorPivot) {
+          entryDoorTarget = nearEntry ? 1.45 : ENTRY_DOOR_REST;
+        }
         const nearPart = walkState.hasPartition && Math.abs(camera.position.x - walkState.partX) < 1.9;
         if (walkState.isFolding && walkState.origFoldTarget === 0) {
           foldTarget = nearPart ? 1 : 0;
@@ -453,6 +481,10 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
     if (Math.abs(foldCurrent - foldTarget) > 0.002) {
       foldCurrent += (foldTarget - foldCurrent) * 0.12;
       applyFoldingState(foldCurrent);
+    }
+    if (entryDoorPivot && Math.abs(entryDoorAngle - entryDoorTarget) > 0.002) {
+      entryDoorAngle += (entryDoorTarget - entryDoorAngle) * 0.12;
+      entryDoorPivot.rotation.y = entryDoorAngle;
     }
     if (partitionDoorPivot && Math.abs(partitionDoorAngle - partitionDoorTarget) > 0.002) {
       partitionDoorAngle += (partitionDoorTarget - partitionDoorAngle) * 0.12;
@@ -478,12 +510,15 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
 
       if (rebuildAll || groups.room) {
         const res = rebuildRoom(THREE, {
-          roomGroup, config, preset, textures, sharedMats, currentTheme, windowBounce
+          roomGroup, config, preset, textures, sharedMats, currentTheme, windowViewReady, windowBounce
         });
         windowGlassMatRef = res.windowGlassMatRef;
-        nightBackdropMesh = res.nightBackdropMesh;
+        windowBackdropMatRef = res.windowBackdropMatRef;
         wallMatRef = res.wallMatRef;
         liningMatRef = res.liningMatRef;
+        entryDoorPivot = res.entryDoorPivot;
+        entryDoorAngle = ENTRY_DOOR_REST;
+        entryDoorTarget = ENTRY_DOOR_REST;
       }
       if (rebuildAll || groups.partition) {
         const pRes = rebuildPartition(THREE, { partGroup, config, preset, textures });

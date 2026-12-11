@@ -115,7 +115,7 @@
     },
     {
       "id": "option-a-folding",
-      "name": "Option 1: Job Prep Wall + Open Rug Counseling (Folding Wall)",
+      "name": "Option 1: Job Prep + Open Rug",
       "description": "Frosted bi-fold glass wall at 5.06 m. Front 5.06 m pairs wall-aligned coaching desks, TV display & warm entry nook; back 3.55 m opens onto a sunlit expressive rug & perimeter seating with layered Akari & table-lamp lighting.",
       "deskArrangement": "coaching-wall",
       "counselingSeating": "creative-play-lounge",
@@ -633,7 +633,7 @@
     },
     {
       "id": "option-b-partition",
-      "name": "Option 2: Reception Lounge + Window Counseling (Glass Bricks)",
+      "name": "Option 2: Reception + Window Trio",
       "description": "Clear 19×19 cm glass brick wall with acoustic door at 5.06 m. Opens into a warm welcome lounge before an L-reception desk; back 3.55 m features a window-facing sofa trio.",
       "deskArrangement": "welcome-reception",
       "counselingSeating": "window-lounge",
@@ -1184,7 +1184,7 @@
     },
     {
       "id": "option-studio-bricks",
-      "name": "Option 3: Studio Island + Window Counseling (Folding Wall)",
+      "name": "Option 3: Art Studio + Window Trio",
       "description": "Frosted bi-fold glass wall at 5.06 m. Front 5.06 m features a 4-seat art & craft studio island; back 3.55 m is a window-facing counseling trio with layered Akari & table-lamp lighting.",
       "deskArrangement": "art-craft-island",
       "counselingSeating": "window-lounge",
@@ -1732,7 +1732,7 @@
     },
     {
       "id": "option-c-large-counseling",
-      "name": "Option 4: Expanded Group Circle (3.70 m Folding)",
+      "name": "Option 4: Expanded Group Circle",
       "description": "Expanded back counseling zone (partition at 3.70 m). Front art/craft studio island seats 4; back sanctuary forms a cohesive 6-person support circle.",
       "deskArrangement": "art-craft-island",
       "counselingSeating": "group-circle-5",

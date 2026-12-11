@@ -434,13 +434,19 @@ export function renderPlanSVG(svgTarget, options = {}) {
   const finishes = getActiveFinishes(preset);
   const L = room.length;
   const W = room.width;
+  const showDimensions = Boolean(forceDimensions || (state.stage === 'engineer' && state.layers.dimensions));
   const landW = ML + px(L) + MR;
   const landH = MT + px(W) + MB;
   const viewW = portrait ? landH : landW;
   const viewH = portrait ? landW : landH;
+  const pad = 36;
+  const vbX = showDimensions ? 0 : (portrait ? MT - pad : ML - pad);
+  const vbY = showDimensions ? 0 : (portrait ? MR - pad : MT - pad);
+  const vbW = showDimensions ? viewW : ((portrait ? px(W) : px(L)) + pad * 2);
+  const vbH = showDimensions ? viewH : ((portrait ? px(L) : px(W)) + pad * 2);
 
   svgTarget.innerHTML = '';
-  svgTarget.setAttribute('viewBox', `0 0 ${viewW} ${viewH}`);
+  svgTarget.setAttribute('viewBox', `${vbX} ${vbY} ${vbW} ${vbH}`);
 
   const defs = svgEl('defs', {}, svgTarget);
   const hatch = svgEl('pattern', {
@@ -452,7 +458,7 @@ export function renderPlanSVG(svgTarget, options = {}) {
 
   const dark = interactive && state.theme === 'dark';
 
-  svgEl('rect', { x: 0, y: 0, width: viewW, height: viewH, fill: dark ? '#0b1818' : '#fafdfc' }, svgTarget);
+  svgEl('rect', { x: vbX, y: vbY, width: vbW, height: vbH, fill: dark ? '#0b1818' : '#fafdfc' }, svgTarget);
 
   const world = svgEl('g', {
     id: interactive ? 'plan-world' : 'print-plan-world',
@@ -724,7 +730,7 @@ export function renderPlanSVG(svgTarget, options = {}) {
     }
   }
 
-  if (forceDimensions || state.layers.dimensions) {
+  if (showDimensions) {
     const dg = svgEl('g', { 'pointer-events': 'none' }, world);
     const hasDiscrepancy = Math.abs(L - room.straightWallSketched) > 0.02;
     drawDimLine(
@@ -1005,7 +1011,7 @@ export function exportSVG() {
   clone.setAttribute('width', parts[2]);
   clone.setAttribute('height', parts[3]);
   const style = document.createElementNS(SVG_NS, 'style');
-  style.textContent = 'text { font-family: "Segoe UI", Arial, sans-serif; }';
+  style.textContent = 'text { font-family: "Inter", system-ui, sans-serif; }';
   clone.insertBefore(style, clone.firstChild);
 
   const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(clone);

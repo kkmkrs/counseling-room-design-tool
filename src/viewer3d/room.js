@@ -5,10 +5,10 @@ import {
   getElectricalWorldPos,
   getPendantCenters
 } from '../geometry.js';
-import { buildBox, makeLabelSprite, disposeGroup } from './textures.js';
+import { buildBox, makeLabelSprite, disposeGroup, createWindowBackdropMaterial } from './textures.js';
 
 export function rebuildRoom(THREE, ctx) {
-  const { roomGroup, config, preset, textures, sharedMats, currentTheme, windowBounce } = ctx;
+  const { roomGroup, config, preset, textures, sharedMats, currentTheme, windowViewReady, windowBounce } = ctx;
   disposeGroup(roomGroup);
 
   const { room } = config;
@@ -105,23 +105,46 @@ export function rebuildRoom(THREE, ctx) {
     metalness: sp.windowAcoustic ? 0.35 : 0.05
   });
   const glassMat = new THREE.MeshPhysicalMaterial({
-    color: '#dff2ff',
+    color: currentTheme === 'dark' ? '#1a2436' : '#dff2ff',
     transparent: true,
-    opacity: 0.32,
+    opacity: currentTheme === 'dark' ? 0.24 : 0.22,
     roughness: 0.1
   });
   const glass = buildBox(THREE, 0.02, win.height, win.width, glassMat, L + 0.02, win.sillHeight + win.height / 2, win.offsetFromTop + win.width / 2);
   glass.castShadow = false;
+  glass.renderOrder = 1;
   roomGroup.add(glass);
 
-  const nightBackdropMesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(win.width + 0.12, win.height + 0.12),
-    new THREE.MeshBasicMaterial({ map: textures.nightCityTex, side: THREE.FrontSide })
+  const virtualDepth = 10.0;
+  const refDx = 3.60;
+  const refEyeY = 1.60;
+  const winCenterZ = win.offsetFromTop + win.width / 2;
+  const winCenterY = win.sillHeight + win.height / 2;
+  const refT = virtualDepth / refDx;
+  const backdropSpan = Math.max((win.width * (1 + refT)) / 0.252, 48.0);
+  const refHitY = winCenterY + (winCenterY - refEyeY) * refT;
+
+  const windowBackdropMat = createWindowBackdropMaterial(THREE, {
+    dayTex: textures.windowViewDayTex,
+    nightTex: textures.windowViewNightTex,
+    winCenterZY: new THREE.Vector2(winCenterZ, refHitY),
+    refUV: new THREE.Vector2(0.468, 0.522),
+    backdropSize: new THREE.Vector2(backdropSpan, backdropSpan),
+    virtualDepth,
+    isNight: currentTheme === 'dark',
+    dayReady: Boolean(windowViewReady && windowViewReady.day),
+    nightReady: Boolean(windowViewReady && windowViewReady.night)
+  });
+  const windowBackdropMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(Math.max(0.1, win.width - 0.04), Math.max(0.1, win.height - 0.04)),
+    windowBackdropMat
   );
-  nightBackdropMesh.position.set(L + 0.14, win.sillHeight + win.height / 2, win.offsetFromTop + win.width / 2);
-  nightBackdropMesh.rotation.y = -Math.PI / 2;
-  nightBackdropMesh.visible = currentTheme === 'dark';
-  roomGroup.add(nightBackdropMesh);
+  windowBackdropMesh.position.set(L + 0.036, win.sillHeight + win.height / 2, win.offsetFromTop + win.width / 2);
+  windowBackdropMesh.rotation.y = -Math.PI / 2;
+  windowBackdropMesh.castShadow = false;
+  windowBackdropMesh.receiveShadow = false;
+  windowBackdropMesh.renderOrder = 0;
+  roomGroup.add(windowBackdropMesh);
 
   windowBounce.position.set(L - 0.4, win.sillHeight + win.height / 2, win.offsetFromTop + win.width / 2);
   for (const r of [0, 0.19, 0.50, 0.81, 1.0]) {
@@ -188,7 +211,13 @@ export function rebuildRoom(THREE, ctx) {
     roomGroup.add(buildBox(THREE, b.w, b.drop, b.d, wallMat, b.x + b.w / 2, H - b.drop / 2, b.y + b.d / 2));
   }
 
-  return { windowGlassMatRef: glassMat, nightBackdropMesh, wallMatRef: wallMat, liningMatRef: liningMat };
+  return {
+    windowGlassMatRef: glassMat,
+    windowBackdropMatRef: windowBackdropMat,
+    wallMatRef: wallMat,
+    liningMatRef: liningMat,
+    entryDoorPivot: doorPivot
+  };
 }
 
 export function rebuildPartition(THREE, ctx) {

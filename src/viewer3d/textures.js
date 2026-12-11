@@ -184,48 +184,116 @@ export function createGlassBrickTexture(THREE) {
   return tex;
 }
 
-export function createNightCityTexture(THREE) {
-  const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 256;
-  const ctx = c.getContext('2d');
-  const grad = ctx.createLinearGradient(0, 0, 0, 256);
-  grad.addColorStop(0.0, '#070b14');
-  grad.addColorStop(0.58, '#101726');
-  grad.addColorStop(0.84, '#1e1b22');
-  grad.addColorStop(1.0, '#2b221c');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 256, 256);
-
-  let seed = 43;
-  const rand = () => {
-    seed = (seed * 16807) % 2147483647;
-    return (seed - 1) / 2147483646;
-  };
-  ctx.fillStyle = 'rgba(10, 12, 18, 0.72)';
-  for (let bx = 0; bx < 256; bx += 18) {
-    const bw = 12 + Math.floor(rand() * 14);
-    const bh = 22 + Math.floor(rand() * 34);
-    ctx.fillRect(bx, 256 - bh, bw, bh);
-  }
-
-  for (let i = 0; i < 28; i++) {
-    const gx = rand() * 256;
-    const gy = 204 + rand() * 44;
-    const r = 1.2 + rand() * 2.4;
-    const glow = ctx.createRadialGradient(gx, gy, 0, gx, gy, r * 2.2);
-    glow.addColorStop(0, i % 4 === 0 ? 'rgba(195, 210, 235, 0.28)' : 'rgba(255, 206, 138, 0.34)');
-    glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.arc(gx, gy, r * 2.2, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  const tex = new THREE.CanvasTexture(c);
+export function createWindowViewTexture(THREE, url = './src/window-view.jpg', onLoad) {
+  const tex = new THREE.TextureLoader().load(url, onLoad);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = 4;
   tex.userData = { shared: true };
   return tex;
+}
+
+export function createWindowBackdropMaterial(THREE, {
+  dayTex,
+  nightTex,
+  winCenterZY,
+  refUV,
+  backdropSize,
+  virtualDepth = 10.0,
+  isNight = false,
+  dayReady = false,
+  nightReady = false
+} = {}) {
+  return new THREE.ShaderMaterial({
+    side: THREE.FrontSide,
+    transparent: true,
+    depthWrite: false,
+    toneMapped: true,
+    uniforms: {
+      uDayMap: { value: dayTex },
+      uNightMap: { value: nightTex },
+      uDayReady: { value: dayReady ? 1.0 : 0.0 },
+      uNightReady: { value: nightReady ? 1.0 : 0.0 },
+      uNightMix: { value: isNight ? 1.0 : 0.0 },
+      uWinCenterZY: { value: winCenterZY || new THREE.Vector2(1.61, 3.036) },
+      uRefUV: { value: refUV || new THREE.Vector2(0.468, 0.522) },
+      uBackdropSize: { value: backdropSize || new THREE.Vector2(48.0, 48.0) },
+      uVirtualDepth: { value: virtualDepth }
+    },
+    vertexShader: /* glsl */ `
+      varying vec3 vWorldPos;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D uDayMap;
+      uniform sampler2D uNightMap;
+      uniform float uDayReady;
+      uniform float uNightReady;
+      uniform float uNightMix;
+      uniform vec2 uWinCenterZY;
+      uniform vec2 uRefUV;
+      uniform vec2 uBackdropSize;
+      uniform float uVirtualDepth;
+      varying vec3 vWorldPos;
+
+      vec3 gradeDay(vec3 c) {
+        float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
+        c = mix(vec3(luma), c, 0.76);
+        return mix(c, vec3(0.70, 0.76, 0.80), 0.34);
+      }
+
+      vec3 gradeNight(vec3 c) {
+        float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
+        c = mix(vec3(luma), c, 0.82);
+        return mix(c, vec3(0.024, 0.035, 0.056), 0.28);
+      }
+
+      void main() {
+        float rawDx = vWorldPos.x - cameraPosition.x;
+        float distFade = smoothstep(0.85, 1.65, rawDx);
+
+        vec3 rd = normalize(vWorldPos - cameraPosition);
+        float angleFade = smoothstep(0.32, 0.62, rd.x);
+
+        float t = uVirtualDepth / max(rawDx, 0.001);
+        vec2 hitZY = vWorldPos.zy + (vWorldPos.zy - cameraPosition.zy) * t;
+        vec2 uv = uRefUV + (hitZY - uWinCenterZY) / uBackdropSize;
+
+        vec2 edgeDist = min(uv, 1.0 - uv);
+        float edgeFade = smoothstep(0.0, 0.08, min(edgeDist.x, edgeDist.y));
+
+        float alpha = distFade * angleFade * edgeFade;
+        if (alpha < 0.005) discard;
+
+        uv = clamp(uv, vec2(0.002), vec2(0.998));
+
+        vec3 fallbackDay = mix(vec3(0.68, 0.72, 0.75), vec3(0.45, 0.67, 0.90), smoothstep(0.2, 0.9, uv.y));
+        vec3 fallbackNight = mix(vec3(0.04, 0.035, 0.04), vec3(0.012, 0.024, 0.055), smoothstep(0.15, 0.85, uv.y));
+
+        vec3 col;
+        if (uNightMix < 0.001) {
+          col = gradeDay(uDayReady > 0.5 ? texture2D(uDayMap, uv).rgb * 1.04 : fallbackDay);
+        } else if (uNightMix > 0.999) {
+          col = gradeNight(uNightReady > 0.5 ? texture2D(uNightMap, uv).rgb * 1.08 : fallbackNight);
+        } else {
+          vec3 dayCol = gradeDay(uDayReady > 0.5 ? texture2D(uDayMap, uv).rgb * 1.04 : fallbackDay);
+          vec3 nightCol = gradeNight(uNightReady > 0.5 ? texture2D(uNightMap, uv).rgb * 1.08 : fallbackNight);
+          col = mix(dayCol, nightCol, uNightMix);
+        }
+
+        gl_FragColor = vec4(col, alpha);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `
+  });
 }
 
 export function makeLabelSprite(THREE, text, bgHex) {
@@ -242,7 +310,7 @@ export function makeLabelSprite(THREE, text, bgHex) {
   ctx.stroke();
 
   ctx.fillStyle = bgHex;
-  ctx.font = 'bold 30px Segoe UI, sans-serif';
+  ctx.font = 'bold 30px Inter, system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(text, 80, 34);

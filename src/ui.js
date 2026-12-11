@@ -134,7 +134,12 @@ export function selectItem(kind, id) {
 
 export function switchTab(tabName) {
   state.activeTab = tabName;
-  document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabName));
+  document.body.dataset.tab = tabName;
+  document.querySelectorAll('.tab-btn').forEach((b) => {
+    const isActive = b.dataset.tab === tabName;
+    b.classList.toggle('active', isActive);
+    b.setAttribute('aria-selected', String(isActive));
+  });
   document.querySelectorAll('.tab-pane').forEach((p) => p.classList.toggle('active', p.id === `tab-${tabName}`));
 }
 
@@ -151,9 +156,11 @@ export function setTheme(theme, { persist = true } = {}) {
   }
   const btn = $('btn-toggle-theme');
   if (btn) {
-    const label = next === 'dark' ? 'Switch to Light mode' : 'Switch to Dark mode';
+    const label = next === 'dark' ? 'Switch to Day mode' : 'Switch to Night mode';
     btn.title = label;
     btn.setAttribute('aria-label', label);
+    const txt = btn.querySelector('.btn-label');
+    if (txt) txt.textContent = next === 'dark' ? 'Night' : 'Day';
   }
   if (state.viewer3d && state.viewer3d.setTheme) {
     state.viewer3d.setTheme(next);
@@ -163,6 +170,8 @@ export function setTheme(theme, { persist = true } = {}) {
     renderElevationsSVG($('elevations-svg'));
   }
 }
+
+let walkRestoreLayout = null;
 
 export function updateWalkthroughButton(active) {
   const btn = $('btn-walkthrough');
@@ -174,8 +183,30 @@ export function updateWalkthroughButton(active) {
     const label = btn.querySelector('.walk-label');
     if (label) label.textContent = active ? 'Stop' : 'Walk';
   }
+  const shell = document.querySelector('.app-shell');
   if (active) {
     document.querySelectorAll('#cam-presets button[data-cam]').forEach((b) => b.classList.remove('active'));
+    if (!walkRestoreLayout) {
+      walkRestoreLayout = {
+        viewMode: state.viewMode,
+        sidebarCollapsed: Boolean(shell && shell.classList.contains('sidebar-collapsed'))
+      };
+      if (!walkRestoreLayout.sidebarCollapsed) setSidebarCollapsed(true);
+      if (walkRestoreLayout.viewMode !== '3d') setViewMode('3d');
+      requestAnimationFrame(() => {
+        if (state.viewer3d) state.viewer3d.resize();
+      });
+    }
+  } else if (walkRestoreLayout) {
+    const prev = walkRestoreLayout;
+    walkRestoreLayout = null;
+    if (state.viewMode !== prev.viewMode) setViewMode(prev.viewMode);
+    if (shell && shell.classList.contains('sidebar-collapsed') !== prev.sidebarCollapsed) {
+      setSidebarCollapsed(prev.sidebarCollapsed);
+    }
+    requestAnimationFrame(() => {
+      if (state.viewer3d) state.viewer3d.resize();
+    });
   }
 }
 
@@ -391,10 +422,12 @@ export function renderSidebarUI() {
 
   syncPaletteButtons('#desk-arrange-palette [data-desk-arrange]', preset.deskArrangement || null);
   const deskLaptopToggle = $('toggle-desk-laptops');
+  const deskLaptopsWrap = $('desk-laptops-wrap');
   if (deskLaptopToggle) {
     const frontDesks = (preset.furniture || []).filter((f) => f.type === 'desk');
     deskLaptopToggle.disabled = frontDesks.length === 0;
     deskLaptopToggle.checked = frontDesks.length > 0 && frontDesks.some((d) => d.showLaptop !== false);
+    if (deskLaptopsWrap) deskLaptopsWrap.classList.toggle('hidden', frontDesks.length === 0);
   }
 
   const activeLiving = preset.counselingSeating || null;
@@ -405,8 +438,8 @@ export function renderSidebarUI() {
   const areas = getZoneAreas(room, part);
   if (part.type !== 'none' && areas.splitX !== null) {
     statsEl.innerHTML = `
-      <div class="zone-stat-card"><span>Front Welcome/Desk</span><strong>${areas.frontArea.toFixed(1)} m² (${areas.splitX.toFixed(2)}m)</strong></div>
-      <div class="zone-stat-card"><span>Back Counseling</span><strong>${areas.backArea.toFixed(1)} m² (${(room.length - areas.splitX).toFixed(2)}m)</strong></div>
+      <div class="zone-stat-card"><span>Front Zone</span><strong>${areas.frontArea.toFixed(1)} m²</strong></div>
+      <div class="zone-stat-card"><span>Back Zone</span><strong>${areas.backArea.toFixed(1)} m²</strong></div>
     `;
   } else {
     statsEl.innerHTML = `<div class="zone-stat-card" style="grid-column:span 2"><span>Single Open Room</span><strong>${areas.totalArea.toFixed(1)} m²</strong></div>`;
@@ -418,14 +451,10 @@ export function renderSidebarUI() {
   });
   const showPartControls = pType !== 'none';
   $('partition-controls').classList.toggle('hidden', !showPartControls);
-  const colSnapX = getMidColumnX(room);
-  const snapBtn = $('btn-snap-column');
-  if (snapBtn) snapBtn.textContent = `Snap (${colSnapX.toFixed(2)} m)`;
   if (showPartControls) {
     const pxSlider = $('partition-x');
     pxSlider.max = Math.max(3.5, round2(room.length - 1.5));
     pxSlider.value = part.x;
-    $('partition-x-val').textContent = `${Number(part.x).toFixed(2)} m`;
     $('partition-frosted').checked = pType === 'glass-brick' ? part.frosted === true : part.frosted !== false;
     $('partition-open').checked = Boolean(part.open);
     $('partition-open-wrap').classList.toggle('hidden', pType !== 'folding');
@@ -470,7 +499,7 @@ export function renderSidebarUI() {
   if (badgePart) {
     badgePart.textContent = pType === 'none'
       ? 'Open Plan'
-      : `${partLabels[pType] || pType} · ${Number(part.x).toFixed(2)} m`;
+      : (partLabels[pType] || pType);
   }
 
   const floorLabels = {
@@ -1052,7 +1081,13 @@ export function bindUIEvents() {
   });
 
   document.querySelectorAll('#view-mode-group button').forEach((btn) => {
-    btn.addEventListener('click', () => setViewMode(btn.dataset.view));
+    btn.addEventListener('click', () => {
+      if (walkRestoreLayout) walkRestoreLayout.viewMode = btn.dataset.view;
+      setViewMode(btn.dataset.view);
+      if (btn.dataset.view !== '3d' && state.viewer3d && state.viewer3d.isWalkthroughActive && state.viewer3d.isWalkthroughActive()) {
+        state.viewer3d.stopWalkthrough();
+      }
+    });
   });
 
   $('preset-select').addEventListener('change', (e) => {
@@ -1127,6 +1162,7 @@ export function bindUIEvents() {
   $('btn-toggle-sidebar').addEventListener('click', () => {
     const shell = document.querySelector('.app-shell');
     const collapsed = !(shell && shell.classList.contains('sidebar-collapsed'));
+    if (walkRestoreLayout) walkRestoreLayout.sidebarCollapsed = collapsed;
     setSidebarCollapsed(collapsed);
   });
   const closeSidebarMobileBtn = $('btn-close-sidebar-mobile');
@@ -1173,7 +1209,6 @@ export function bindUIEvents() {
     if (!partSlidePushed) { pushHistory(); partSlidePushed = true; }
     const p = getActivePreset();
     p.partition.x = Number(e.target.value);
-    $('partition-x-val').textContent = `${p.partition.x.toFixed(2)} m`;
     refreshAll({ inspector: false, dirty: true, groups: { partition: true, pendants: true, electrical: true } });
   });
   $('partition-x').addEventListener('change', () => {

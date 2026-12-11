@@ -7,7 +7,7 @@
   <link rel="icon" type="image/png" href="./src/logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
   <link rel="stylesheet" href="./styles.css" />
   <script type="importmap">
     {
@@ -18,7 +18,7 @@
     }
   </script>
 </head>
-<body data-stage="design" data-theme="light">
+<body data-stage="design" data-theme="light" data-tab="design">
   <div id="app-banner" class="banner banner-warn hidden"></div>
 
   <header class="topbar no-print">
@@ -34,7 +34,7 @@
         <span class="brand-badge"><img src="./src/logo.png" alt="Counseling Room logo" class="brand-logo" /></span>
         <div class="brand-text">
           <h1>Counseling Room</h1>
-          <div class="brand-sub" id="room-subtitle">8.61 m* × 3.22 m × 2.93 m H</div>
+          <div class="brand-sub engineer-only" id="room-subtitle">8.61 m* × 3.22 m × 2.93 m H</div>
         </div>
       </div>
 
@@ -71,8 +71,8 @@
         </button>
       </div>
 
-      <button id="btn-toggle-theme" class="btn-icon" type="button" aria-label="Switch to Dark mode" title="Switch to Dark mode">
-        <svg class="icon-sun" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <button id="btn-toggle-theme" class="btn btn-sm" type="button" aria-label="Switch to Night mode" title="Switch to Night mode">
+        <svg class="icon-sun" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="8" cy="8" r="3" />
           <line x1="8" y1="1.5" x2="8" y2="3" />
           <line x1="8" y1="13" x2="8" y2="14.5" />
@@ -83,9 +83,10 @@
           <line x1="12.6" y1="3.4" x2="11.55" y2="4.45" />
           <line x1="4.45" y1="11.55" x2="3.4" y2="12.6" />
         </svg>
-        <svg class="icon-moon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg class="icon-moon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M13.2 9.8A5.5 5.5 0 0 1 6.2 2.8a5.5 5.5 0 1 0 7 7Z" />
         </svg>
+        <span class="btn-label">Day</span>
       </button>
 
       <span class="topbar-divider" aria-hidden="true"></span>
@@ -165,44 +166,40 @@
   <div class="app-shell no-print">
     <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
     <aside class="sidebar">
+      <nav class="tab-bar" role="tablist">
+        <button type="button" class="tab-btn design-only active" data-tab="design" role="tab" aria-controls="tab-design" aria-selected="true">Layout</button>
+        <button type="button" class="tab-btn engineer-only" data-tab="electrical" role="tab" aria-controls="tab-electrical" aria-selected="false">Electrical</button>
+        <button type="button" class="tab-btn engineer-only" data-tab="scope" role="tab" aria-controls="tab-scope" aria-selected="false">Scope</button>
+        <button type="button" class="tab-btn" data-tab="snapshots" role="tab" aria-controls="tab-snapshots" aria-selected="false">
+          <span class="design-only-inline">Proposals</span>
+          <span class="engineer-only-inline">Versions</span>
+          <span id="snap-tab-badge" class="tab-badge hidden"></span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="inspector" role="tab" aria-controls="tab-inspector" aria-selected="false">
+          <span class="design-only-inline">Selected</span>
+          <span class="engineer-only-inline">Inspector</span>
+          <span id="inspector-tab-dot" class="tab-dot hidden" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="tab-btn engineer-only" data-tab="room" role="tab" aria-controls="tab-room" aria-selected="false">Room</button>
+        <button id="btn-close-sidebar-mobile" class="btn-icon mobile-only" type="button" aria-label="Close sidebar" title="Close">×</button>
+      </nav>
+
       <div class="sidebar-header">
         <div class="template-field" title="Switch layout template">
           <div class="template-field-head">
-            <span>Active Template</span>
+            <span>Template</span>
             <div class="template-field-actions">
               <button id="btn-empty-room" class="btn-link" type="button" title="Start over with an empty room (Option 0)">Empty Room</button>
               <button id="btn-reset-template" class="btn-link hidden" type="button" title="Restore this template to its clean baseline">Reset</button>
-              <button id="btn-close-sidebar-mobile" class="btn-icon mobile-only" type="button" aria-label="Close sidebar" title="Close">×</button>
             </div>
           </div>
           <select id="preset-select"></select>
         </div>
       </div>
 
-      <nav class="tab-bar" role="tablist">
-        <button type="button" class="tab-btn design-only active" data-tab="design">Layout</button>
-        <button type="button" class="tab-btn engineer-only" data-tab="electrical">Electrical</button>
-        <button type="button" class="tab-btn engineer-only" data-tab="scope">Scope</button>
-        <button type="button" class="tab-btn" data-tab="snapshots">
-          <span class="design-only-inline">Proposals</span>
-          <span class="engineer-only-inline">Versions</span>
-          <span id="snap-tab-badge" class="tab-badge hidden"></span>
-        </button>
-        <button type="button" class="tab-btn" data-tab="inspector">
-          <span class="design-only-inline">Selected</span>
-          <span class="engineer-only-inline">Inspector</span>
-          <span id="inspector-tab-dot" class="tab-dot hidden" aria-hidden="true"></span>
-        </button>
-        <button type="button" class="tab-btn engineer-only" data-tab="room">Room</button>
-      </nav>
-
       <div class="sidebar-body">
         <!-- TAB: DESIGN -->
-        <section class="tab-pane active" id="tab-design">
-          <div class="overview-card">
-            <div class="zone-stats" id="zone-stats"></div>
-          </div>
-
+        <section class="tab-pane active" id="tab-design" role="tabpanel">
           <details class="accordion" open>
             <summary>
               <span class="acc-title">Workspace Layout</span>
@@ -215,12 +212,12 @@
             </summary>
             <div class="accordion-body">
               <div class="elec-palette" id="desk-arrange-palette">
-                <button type="button" class="elec-btn" data-desk-arrange="coaching-wall" title="Side-by-side desks + welcome"><span>Job Prep &amp; Coaching</span></button>
+                <button type="button" class="elec-btn" data-desk-arrange="coaching-wall" title="Side-by-side desks + welcome"><span>Job Prep</span></button>
                 <button type="button" class="elec-btn" data-desk-arrange="welcome-reception" title="Welcome lounge + L-reception"><span>Welcome &amp; Intake</span></button>
-                <button type="button" class="elec-btn" data-desk-arrange="art-craft-island" title="1.4×1.4m island, 4 wide seats"><span>Art &amp; Crafts Studio</span></button>
-                <button type="button" class="elec-btn" data-desk-arrange="workshop-6" title="Long table, full chair pull-back"><span>Group Workshop (6)</span></button>
+                <button type="button" class="elec-btn" data-desk-arrange="art-craft-island" title="1.4×1.4m island, 4 wide seats"><span>Art Studio</span></button>
+                <button type="button" class="elec-btn" data-desk-arrange="workshop-6" title="Long table, full chair pull-back"><span>Workshop (6)</span></button>
               </div>
-              <label class="checkbox-inline" style="margin-top:8px;">
+              <label id="desk-laptops-wrap" class="checkbox-inline" style="margin-top:8px;">
                 <input id="toggle-desk-laptops" type="checkbox" checked />
                 Desk Laptops
               </label>
@@ -239,13 +236,13 @@
             </summary>
             <div class="accordion-body">
               <div class="elec-palette" id="counseling-seating-palette">
-                <button type="button" class="elec-btn" data-counseling-seating="one-to-one-angled" title="Angled comfort, no glare"><span>1:1 Sanctuary (120°)</span></button>
-                <button type="button" class="elec-btn" data-counseling-seating="window-lounge" title="Sofa by partition + 2 window chairs"><span>Window-Facing Trio</span></button>
-                <button type="button" class="elec-btn" data-counseling-seating="couples-family" title="Sofa + 2 angled armchairs"><span>Couples / Co-Therapy</span></button>
-                <button type="button" class="elec-btn" data-counseling-seating="equal-triad" title="No sofa, equal hierarchy"><span>Equal 3-Chair Triad</span></button>
+                <button type="button" class="elec-btn" data-counseling-seating="one-to-one-angled" title="Angled comfort, no glare"><span>1:1 Sanctuary</span></button>
+                <button type="button" class="elec-btn" data-counseling-seating="window-lounge" title="Sofa by partition + 2 window chairs"><span>Window Trio</span></button>
+                <button type="button" class="elec-btn" data-counseling-seating="couples-family" title="Sofa + 2 angled armchairs"><span>Couples / Family</span></button>
+                <button type="button" class="elec-btn" data-counseling-seating="equal-triad" title="No sofa, equal hierarchy"><span>Equal Triad</span></button>
                 <button type="button" class="elec-btn" data-counseling-seating="group-circle-5" title="Circular peer/support group"><span>Group Circle (6)</span></button>
                 <button type="button" class="elec-btn" data-counseling-seating="alcove-refuge" title="Sheltered sofa + window gaze"><span>Alcove Refuge</span></button>
-                <button type="button" class="elec-btn" data-counseling-seating="creative-play-lounge" style="grid-column: 1 / -1;" title="Perimeter seats, open center"><span>Open Rug / Expressive</span></button>
+                <button type="button" class="elec-btn" data-counseling-seating="creative-play-lounge" style="grid-column: 1 / -1;" title="Perimeter seats, open center"><span>Open Rug</span></button>
               </div>
             </div>
           </details>
@@ -267,13 +264,14 @@
                 <button type="button" data-part-type="glass-brick" title="Floor-to-ceiling 19×19 cm acoustic glass bricks + door">Bricks</button>
                 <button type="button" data-part-type="none" title="No divider (open plan)">Open</button>
               </div>
+              <div class="zone-stats" id="zone-stats"></div>
               <div id="partition-controls">
                 <label class="field" style="margin-top:10px;">
-                  <span>Position X: <strong id="partition-x-val">5.06 m</strong></span>
+                  <span>Divider Position</span>
                   <input id="partition-x" type="range" min="2.20" max="6.80" step="0.02" value="5.06" />
                 </label>
                 <div class="btn-row">
-                  <button id="btn-snap-column" class="btn btn-sm" type="button">Snap to Column (5.06 m)</button>
+                  <button id="btn-snap-column" class="btn btn-sm" type="button">Snap to Column</button>
                 </div>
                 <div class="checkbox-stack">
                   <label class="checkbox-inline" id="partition-frosted-wrap">
@@ -380,7 +378,7 @@
         </section>
 
         <!-- TAB: ELECTRICAL -->
-        <section class="tab-pane" id="tab-electrical">
+        <section class="tab-pane" id="tab-electrical" role="tabpanel">
           <div class="panel-group">
             <h3>Layer Visibility</h3>
             <div class="toggle-list">
@@ -416,7 +414,7 @@
         </section>
 
         <!-- TAB: SCOPE & ACOUSTICS (ENGINEER) -->
-        <section class="tab-pane" id="tab-scope">
+        <section class="tab-pane" id="tab-scope" role="tabpanel">
           <div class="panel-group">
             <h3>Soundproofing &amp; Scope</h3>
             <div class="toggle-list">
@@ -430,7 +428,7 @@
         </section>
 
         <!-- TAB: INSPECTOR -->
-        <section class="tab-pane" id="tab-inspector">
+        <section class="tab-pane" id="tab-inspector" role="tabpanel">
           <div id="inspector-empty" class="empty-state">
             Select an item in 2D or 3D to edit.
           </div>
@@ -438,7 +436,7 @@
         </section>
 
         <!-- TAB: ROOM -->
-        <section class="tab-pane" id="tab-room">
+        <section class="tab-pane" id="tab-room" role="tabpanel">
           <details class="alert-box alert-collapsible">
             <summary><strong>Site Verification Note</strong></summary>
             <p id="room-verify-note"></p>
@@ -485,7 +483,7 @@
         </section>
 
         <!-- TAB: PROPOSALS / VERSION SNAPSHOTS -->
-        <section class="tab-pane" id="tab-snapshots">
+        <section class="tab-pane" id="tab-snapshots" role="tabpanel">
           <div class="panel-group">
             <h3>Save Proposal</h3>
             <div class="field-stack">
