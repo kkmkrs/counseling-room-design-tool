@@ -270,7 +270,7 @@ function drawElectricalSymbol2D(parent, item, room, partition, selected, portrai
     style: 'cursor: grab;'
   }, parent);
 
-  svgEl('circle', { cx, cy, r: 15, fill: 'transparent' }, g);
+  svgEl('circle', { cx, cy, r: 20, fill: 'transparent' }, g);
 
   if (selected) {
     svgEl('circle', { cx, cy, r: 14, fill: 'rgba(29,78,216,0.12)', stroke: '#1d4ed8', 'stroke-width': 1.8 }, g);
@@ -887,6 +887,10 @@ export function setupPlanInteraction({ onRefresh, onSelectItem, onSwitchTab, onC
       state.drag = {
         kind: 'furniture',
         item,
+        pointerId: evt.pointerId,
+        startClientX: evt.clientX,
+        startClientY: evt.clientY,
+        active: false,
         offsetX: mx - item.x,
         offsetY: my - item.y,
         startX: item.x,
@@ -900,6 +904,10 @@ export function setupPlanInteraction({ onRefresh, onSelectItem, onSwitchTab, onC
       state.drag = {
         kind: 'electrical',
         item,
+        pointerId: evt.pointerId,
+        startClientX: evt.clientX,
+        startClientY: evt.clientY,
+        active: false,
         startWall: item.wall,
         startPos: item.pos,
         startX: item.x,
@@ -912,7 +920,13 @@ export function setupPlanInteraction({ onRefresh, onSelectItem, onSwitchTab, onC
   });
 
   svg.addEventListener('pointermove', (evt) => {
-    if (!state.drag) return;
+    if (!state.drag || evt.pointerId !== state.drag.pointerId) return;
+    if (!state.drag.active) {
+      if (Math.hypot(evt.clientX - state.drag.startClientX, evt.clientY - state.drag.startClientY) < 5) {
+        return;
+      }
+      state.drag.active = true;
+    }
     const { room } = state.config;
     const preset = getActivePreset();
     const { mx, my } = clientToRoomMeters(evt);
@@ -942,11 +956,31 @@ export function setupPlanInteraction({ onRefresh, onSelectItem, onSwitchTab, onC
     }
   });
 
-  svg.addEventListener('pointerup', (evt) => {
-    if (!state.drag) return;
+  const finishDrag = (evt, { cancel = false } = {}) => {
+    if (!state.drag || evt.pointerId !== state.drag.pointerId) return;
     const dragInfo = state.drag;
     state.drag = null;
     try { svg.releasePointerCapture(evt.pointerId); } catch {}
+    if (cancel) {
+      if (dragInfo.moved) {
+        if (dragInfo.kind === 'furniture') {
+          dragInfo.item.x = dragInfo.startX;
+          dragInfo.item.y = dragInfo.startY;
+        } else if (dragInfo.kind === 'electrical') {
+          dragInfo.item.wall = dragInfo.startWall;
+          dragInfo.item.pos = dragInfo.startPos;
+          dragInfo.item.x = dragInfo.startX;
+          dragInfo.item.y = dragInfo.startY;
+        }
+        onRefresh({
+          inspector: true,
+          dirty: false,
+          furnitureTransformOnly: dragInfo.kind === 'furniture' ? dragInfo.item : null,
+          groups: dragInfo.kind === 'electrical' ? { electrical: true } : undefined
+        });
+      }
+      return;
+    }
     if (dragInfo.moved) {
       if (dragInfo.beforeSnap) pushHistory(dragInfo.beforeSnap);
       onRefresh({
@@ -956,7 +990,10 @@ export function setupPlanInteraction({ onRefresh, onSelectItem, onSwitchTab, onC
         groups: dragInfo.kind === 'electrical' ? { electrical: true } : undefined
       });
     }
-  });
+  };
+
+  svg.addEventListener('pointerup', (evt) => finishDrag(evt));
+  svg.addEventListener('pointercancel', (evt) => finishDrag(evt, { cancel: true }));
 }
 
 export function exportSVG() {

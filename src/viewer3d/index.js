@@ -87,7 +87,7 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
   };
   const sharedMats = createSharedMaterials(THREE);
 
-  let currentTheme = document.body.dataset.theme === 'light' ? 'light' : 'dark';
+  let currentTheme = document.body.dataset.theme === 'dark' ? 'dark' : 'light';
   let pendantActive = false;
   let pendantCoords = { frontX: 2.5, backX: 6.7, y: 2.12, z: 1.61 };
   let windowGlassMatRef = null;
@@ -281,7 +281,7 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
       door: { pos: [0.55, 1.6, 0.95], target: [6.4, 1.05, 1.6] },
       counseling: { pos: [5.35, 1.55, 2.45], target: [7.15, 0.85, 1.25] },
       workspace: { pos: [4.55, 1.65, 2.45], target: [1.85, 0.8, 1.05] },
-      top: { pos: [4.3, 10.2, 1.65], target: [4.3, 0.0, 1.61] }
+      top: { pos: [4.26, 10.5, 1.61], target: [4.3, 0.0, 1.61] }
     };
     const p = presets[name];
     if (!p) return;

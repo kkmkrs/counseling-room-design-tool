@@ -78,7 +78,7 @@ export const COUNSELING_INSIGHTS = {
   'creative-play-lounge': 'Moves the coffee table aside to clear the central 2.3×2.1 m sunlit rug for expressive arts, sandtray, floor cushions, or somatic grounding.'
 };
 
-export const THEME_STORAGE_KEY = 'counseling_room_theme_v1';
+export const THEME_STORAGE_KEY = 'counseling_room_theme_v2';
 export const SNAPSHOT_STORAGE_KEY = 'counseling_room_snapshots_v1';
 export const SNAPSHOT_AUTHOR_KEY = 'counseling_room_author_v1';
 export const LOCAL_CONFIG_STORAGE_KEY = 'counseling_room_config_draft_v1';

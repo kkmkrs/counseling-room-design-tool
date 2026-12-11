@@ -17,7 +17,7 @@ export const state = {
   unsavedPresetIds: new Set(),
   roomModified: false,
   roomUnsaved: false,
-  theme: 'dark',
+  theme: 'light',
   stage: 'design',
   viewMode: 'split',
   planPortrait: true,

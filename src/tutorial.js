@@ -31,6 +31,10 @@ const TOUR_STEPS = [
 let activeIndex = -1;
 let boundResize = false;
 
+function isTouchOrMobile() {
+  return typeof window !== 'undefined' && window.matchMedia('(max-width: 860px), (pointer: coarse)').matches;
+}
+
 function markTutorialSeen() {
   try {
     localStorage.setItem(TUTORIAL_SEEN_KEY, '1');
@@ -112,6 +116,13 @@ function renderStep(idx) {
   activeIndex = clamp(idx, 0, TOUR_STEPS.length - 1);
   const step = TOUR_STEPS[activeIndex];
   const isLast = activeIndex === TOUR_STEPS.length - 1;
+  const touch = isTouchOrMobile();
+  let body = step.body;
+  if (touch && step.selector === '#pane-2d') {
+    body = 'Drag furniture to move, or tap an item to rotate, edit, or delete.';
+  } else if (touch && step.selector === '#pane-3d') {
+    body = 'Drag to orbit, pinch to zoom, or use the camera dock below to jump inside.';
+  }
 
   const dots = TOUR_STEPS.map((_, i) =>
     `<span class="tour-dot${i === activeIndex ? ' active' : ''}"></span>`
@@ -126,7 +137,7 @@ function renderStep(idx) {
         <button type="button" class="tour-close" aria-label="Close guide" title="Close (Esc)">×</button>
       </div>
       <h4 class="tour-title">${step.title}</h4>
-      <p class="tour-body">${step.body}</p>
+      <p class="tour-body">${body}</p>
       <div class="tour-footer">
         <button type="button" class="btn btn-xs" id="tour-skip">Skip</button>
         <div class="tour-nav">
@@ -185,6 +196,7 @@ export function startTutorial({ force = false } = {}) {
 }
 
 export function initTutorial() {
+  if (typeof window !== 'undefined' && window.matchMedia('(max-width: 860px)').matches) return;
   try {
     if (localStorage.getItem(TUTORIAL_SEEN_KEY)) return;
   } catch {

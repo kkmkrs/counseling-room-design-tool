@@ -12,6 +12,9 @@ import {
   setTheme,
   setStage,
   setPlacementType,
+  isMobileViewport,
+  setSidebarCollapsed,
+  setViewMode,
   bindUIEvents
 } from './ui.js';
 import { createViewer3D } from './viewer3d/index.js';
@@ -68,7 +71,7 @@ async function init() {
     await loadSnapshots();
     const openedShare = await handleShareHash(true);
 
-    let savedTheme = 'dark';
+    let savedTheme = 'light';
     try {
       const savedAuthor = localStorage.getItem(SNAPSHOT_AUTHOR_KEY);
       if (savedAuthor && $('snap-author')) $('snap-author').value = savedAuthor;
@@ -88,8 +91,12 @@ async function init() {
     renderSnapshotsUI(() => refreshAll({ inspector: true, dirty: true }));
     setDirty(false);
     updateHistoryButtons();
-    setTheme(savedTheme);
+    setTheme(savedTheme, { persist: false });
     setStage('design');
+    if (isMobileViewport()) {
+      setSidebarCollapsed(true);
+      setViewMode('3d');
+    }
     if (!openedShare) initTutorial();
 
     window.addEventListener('hashchange', () => {

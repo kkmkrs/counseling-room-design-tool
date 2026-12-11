@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light;
   --bg: #edf4f2;
   --surface: #ffffff;
   --surface-alt: #f4faf8;
@@ -76,6 +77,7 @@ body {
   display: flex;
   flex-direction: column;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
 }
 
@@ -677,6 +679,20 @@ body[data-stage="engineer"] .design-only-inline {
   text-transform: uppercase;
   letter-spacing: 0.5px;
   color: var(--muted);
+}
+
+.mobile-only {
+  display: none;
+}
+
+.sidebar-backdrop {
+  display: none;
+}
+
+.template-field-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .template-field-head {
@@ -1398,6 +1414,25 @@ body[data-theme="dark"] .svg-stage {
   background: var(--danger-bg);
 }
 
+.canvas-hint-bar.has-selection #plan-hint {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+#plan-hint {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 180px;
+}
+
+.canvas-sel-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
 /* 3D Canvas Stage & Floating Camera Dock */
 .canvas-stage {
   flex: 1;
@@ -1433,7 +1468,7 @@ body[data-theme="dark"] .canvas-stage {
 .cam-dock {
   position: absolute;
   left: 50%;
-  bottom: 14px;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
   z-index: 5;
   display: inline-flex;
@@ -1448,6 +1483,12 @@ body[data-theme="dark"] .canvas-stage {
   box-shadow: var(--shadow-md);
   max-width: calc(100% - 24px);
   overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.cam-dock::-webkit-scrollbar {
+  display: none;
 }
 
 .cam-dock button {
@@ -1755,7 +1796,7 @@ body[data-theme="dark"] .badge-existing {
 /* Toasts */
 .toast-container {
   position: fixed;
-  bottom: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   right: 16px;
   z-index: 9999;
   display: flex;
@@ -1912,6 +1953,7 @@ body[data-theme="dark"] .badge-existing {
 }
 
 .tour-footer {
+.template-field-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1948,9 +1990,9 @@ body[data-theme="dark"] .badge-existing {
 
 @media (max-width: 860px) {
   body {
-    height: auto;
-    min-height: 100vh;
-    overflow: auto;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
   }
   .topbar {
     height: auto;
@@ -1958,15 +2000,131 @@ body[data-theme="dark"] .badge-existing {
     padding: 6px 10px;
   }
   .app-shell {
-    overflow: visible;
+    overflow: hidden;
+  }
+  .mobile-only {
+    display: inline-flex;
+  }
+  .sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: min(320px, 88vw);
+    min-width: 0;
+    max-width: 88vw;
+    z-index: 45;
+    box-shadow: var(--shadow-md);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 12, 12, 0.4);
+    z-index: 40;
+  }
+  .app-shell.sidebar-collapsed .sidebar-backdrop {
+    display: none;
+  }
+  .workspace {
+    padding: 8px;
+    gap: 8px;
   }
   .workspace.view-split {
     grid-template-columns: 1fr;
-    grid-template-rows: minmax(340px, 1fr) minmax(340px, 1fr);
-    gap: 10px;
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
   }
   .split-resizer {
     display: none !important;
+  }
+  .field input[type="text"],
+  .field input[type="number"],
+  .field select,
+  .field textarea,
+  .template-field select {
+    font-size: 16px;
+  }
+  .toast-container {
+    left: 12px;
+    right: 12px;
+    max-width: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .topbar {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+  .topbar-left,
+  .topbar-center,
+  .topbar-right {
+    gap: 5px;
+  }
+  .topbar-left {
+    flex: 0 1 auto;
+  }
+  .brand-text,
+  .topbar-divider,
+  #save-status:not(.dirty) {
+    display: none;
+  }
+  .stage-switcher button {
+    padding: 4px 7px;
+    font-size: 11.5px;
+  }
+  .segmented button {
+    padding: 4px 8px;
+    font-size: 11.5px;
+  }
+  .pane-header {
+    padding: 5px 8px;
+    min-height: 36px;
+  }
+  .workspace {
+    padding: 6px;
+    gap: 6px;
+  }
+  #plan-hint {
+    max-width: 110px;
+  }
+}
+
+@media (pointer: coarse) {
+  .btn-icon {
+    width: 36px;
+    height: 36px;
+  }
+  .btn-sm {
+    min-height: 36px;
+  }
+  .btn-xs {
+    min-height: 30px;
+    padding: 0 9px;
+  }
+  .tab-btn {
+    padding: 11px 6px;
+  }
+  .cam-dock button {
+    padding: 7px 12px;
+    font-size: 12px;
+  }
+  .swatch {
+    width: 32px;
+    height: 32px;
+  }
+  .menu-item {
+    padding: 10px 12px;
+    font-size: 13.5px;
+  }
+}
+
+@media (max-width: 1120px) and (pointer: coarse) {
+  #btn-share-link {
+    width: 36px;
+    height: 36px;
   }
 }
 
