@@ -450,6 +450,19 @@
           "rot": 0,
           "color": "#B8A99A",
           "buyingTip": "MAX 85 cm depth × 150–175 cm wide; textured bouclé/chenille aids acoustics."
+        },
+        {
+          "id": "f-1797020054145-782",
+          "type": "acoustic-panel",
+          "label": "Framed Wall Mirror",
+          "x": -0.25,
+          "y": 2.1,
+          "w": 0.7,
+          "d": 0.04,
+          "h": 1.15,
+          "rot": 270,
+          "color": "#D8CFC2",
+          "variant": "mirror"
         }
       ],
       "electrical": [
@@ -2102,7 +2115,7 @@
           "id": "f-1797017956052-840",
           "type": "acoustic-panel",
           "label": "Framed Acoustic Art",
-          "x": 7.25,
+          "x": 7.04,
           "y": 3.18,
           "w": 0.7,
           "d": 0.04,
