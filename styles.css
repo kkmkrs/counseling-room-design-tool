@@ -310,6 +310,16 @@ input[type="range"] {
   border-radius: 6px;
 }
 
+.btn[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+#scale-human-2d {
+  touch-action: none;
+}
+
 .btn-icon {
   width: 30px;
   height: 30px;
@@ -1152,6 +1162,49 @@ body[data-tab="inspector"] .sidebar-header {
 .chip-btn:hover {
   border-color: var(--accent-border);
   background: var(--accent-soft);
+}
+
+.furn-hint {
+  margin: 0 0 4px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.furn-group-label {
+  margin: 10px 0 5px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.furn-palette .chip-btn.just-added {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.link-btn {
+  display: block;
+  margin: 12px auto 0;
+  padding: 4px 6px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 11.5px;
+  color: var(--muted);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.link-btn.link-danger:hover {
+  color: var(--danger, #b42318);
+}
+
+.link-btn[hidden] {
+  display: none;
 }
 
 .toggle-list {

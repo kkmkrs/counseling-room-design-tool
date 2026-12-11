@@ -1,4 +1,5 @@
 import { getSurfaceLampOffset } from '../geometry.js';
+import { LOW_POWER } from './perf.js';
 import { buildBox, makeRoundedRectShape, makeArcShellShape } from './textures.js';
 
 export function buildFurnitureMesh(THREE, item, sharedMats, Reflector) {
@@ -487,12 +488,14 @@ export function buildFurnitureMesh(THREE, item, sharedMats, Reflector) {
     } else if (wallVar === 'mirror') {
       const frameMat = new THREE.MeshStandardMaterial({ color: '#b89464', roughness: 0.45, metalness: 0.35 });
       group.add(buildBox(THREE, w, artH, 0.024, frameMat, 0, artY, -0.004));
+      const mirrorW = Math.max(0.2, w - 0.06);
+      const mirrorH = Math.max(0.2, artH - 0.06);
       if (Reflector) {
-        const mirrorGeo = new THREE.PlaneGeometry(Math.max(0.2, w - 0.06), Math.max(0.2, artH - 0.06));
+        const mirrorGeo = new THREE.PlaneGeometry(mirrorW, mirrorH);
         const mirror = new Reflector(mirrorGeo, {
           clipBias: 0.003,
-          textureWidth: 512,
-          textureHeight: 512,
+          textureWidth: LOW_POWER ? 256 : 512,
+          textureHeight: LOW_POWER ? 256 : 512,
           color: 0xd0d8de
         });
         mirror.position.set(0, artY, 0.012);
@@ -500,8 +503,16 @@ export function buildFurnitureMesh(THREE, item, sharedMats, Reflector) {
         group.userData.mirrors = [mirror];
       } else {
         const mirrorMat = new THREE.MeshStandardMaterial({ color: '#dce9f0', metalness: 0.88, roughness: 0.06 });
-        group.add(buildBox(THREE, Math.max(0.2, w - 0.06), Math.max(0.2, artH - 0.06), 0.028, mirrorMat, 0, artY, 0.005));
+        group.add(buildBox(THREE, mirrorW, mirrorH, 0.028, mirrorMat, 0, artY, 0.005));
       }
+      const bounceLight = new THREE.PointLight('#eef5ff', 0, 5.2, 1.7);
+      bounceLight.position.set(0, artY, 0.28);
+      group.add(bounceLight);
+      group.userData.mirrorBounce = {
+        light: bounceLight,
+        area: Math.max(0.12, mirrorW * mirrorH),
+        mesh: group
+      };
     } else {
       const frameMat = new THREE.MeshStandardMaterial({ color: '#9a7b5c', roughness: 0.65 });
       const canvasMat = new THREE.MeshStandardMaterial({ color: item.color || '#D8CFC2', roughness: 0.94 });

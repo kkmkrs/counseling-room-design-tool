@@ -9,6 +9,7 @@ import {
   getSurfaceLampOffset, getPendantCenters
 } from './geometry.js';
 import { state, getActivePreset, getActiveFinishes, captureSnapshotState, pushHistory } from './state.js';
+import { clampHumanToRoom, syncHumanTo3D } from './scale-human.js';
 
 export function drawDimLine(parent, x1, y1, x2, y2, label, offset = 0, vertical = false, warn = false, portrait = false, dark = false) {
   const g = svgEl('g', { class: 'dim-group' }, parent);
@@ -421,6 +422,32 @@ function drawPartition2D(parent, room, partition) {
   }
 }
 
+// Top-down 1.70 m person (shoulders 46 cm, facing -x toward the entry wall). Draggable.
+function drawScaleHuman2D(parent, pos, portrait, dark) {
+  const ink = dark ? '#c9d6dc' : '#3f5560';
+  const fill = dark ? '#53656e' : '#8b9ba6';
+  const g = svgEl('g', {
+    id: 'scale-human-2d',
+    'data-kind': 'human',
+    'data-id': 'scale-human',
+    transform: `translate(${wx(pos.x)} ${wy(pos.y)})`,
+    style: 'cursor: grab'
+  }, parent);
+  const title = svgEl('title', {}, g);
+  title.textContent = '1.70 m person for scale — drag to move';
+  svgEl('circle', { cx: 0, cy: 0, r: px(0.3), fill: ink, 'fill-opacity': 0.08, stroke: ink, 'stroke-opacity': 0.45, 'stroke-width': 0.8, 'stroke-dasharray': '3,2' }, g);
+  svgEl('ellipse', { cx: px(0.02), cy: 0, rx: px(0.12), ry: px(0.23), fill, stroke: ink, 'stroke-width': 1 }, g);
+  svgEl('circle', { cx: 0, cy: 0, r: px(0.095), fill, stroke: ink, 'stroke-width': 1 }, g);
+  svgEl('path', { d: `M ${-px(0.095)} ${-px(0.03)} L ${-px(0.135)} 0 L ${-px(0.095)} ${px(0.03)} Z`, fill: ink }, g);
+  const ly = px(0.3) + 9;
+  const t = svgEl('text', {
+    x: 0, y: ly, 'text-anchor': 'middle',
+    'font-size': 8.5, 'font-weight': 600, fill: ink, 'pointer-events': 'none',
+    transform: portrait ? 'rotate(90)' : undefined
+  }, g);
+  t.textContent = '1.70 m';
+}
+
 export function renderPlanSVG(svgTarget, options = {}) {
   const {
     forceDimensions = false,
@@ -548,6 +575,10 @@ export function renderPlanSVG(svgTarget, options = {}) {
       const isSel = interactive && state.selected && state.selected.kind === 'furniture' && state.selected.id === item.id;
       drawFurniture2D(fg, item, isSel, portrait);
     }
+  }
+
+  if (interactive && state.scaleHuman && state.scaleHuman.on && state.scaleHuman.x != null) {
+    drawScaleHuman2D(world, state.scaleHuman, portrait, dark);
   }
 
   if (preset.showPendants !== false) {
@@ -832,6 +863,7 @@ export function clientToRoomMeters(evt) {
 export function setupPlanInteraction({ onRefresh, onSelectItem, onSwitchTab, onCancelPlacement }) {
   const svg = $('plan-svg');
   if (!svg) return;
+  let lastTap = null;
 
   svg.addEventListener('pointerdown', (evt) => {
     if (!state.config) return;
@@ -876,6 +908,7 @@ export function setupPlanInteraction({ onRefresh, onSelectItem, onSwitchTab, onC
 
     const target = evt.target.closest('[data-kind]');
     if (!target) {
+      lastTap = null;
       state.selected = null;
       renderPlanSVG(svg, { interactive: true });
       onSelectItem(null, null);
@@ -884,7 +917,41 @@ export function setupPlanInteraction({ onRefresh, onSelectItem, onSwitchTab, onC
 
     const kind = target.dataset.kind;
     const id = target.dataset.id;
+
+    if (kind === 'human') {
+      const { mx, my } = clientToRoomMeters(evt);
+      state.drag = {
+        kind: 'human',
+        pointerId: evt.pointerId,
+        startClientX: evt.clientX,
+        startClientY: evt.clientY,
+        active: false,
+        offsetX: mx - state.scaleHuman.x,
+        offsetY: my - state.scaleHuman.y,
+        startX: state.scaleHuman.x,
+        startY: state.scaleHuman.y,
+        moved: false
+      };
+      target.style.cursor = 'grabbing';
+      svg.setPointerCapture(evt.pointerId);
+      return;
+    }
+    const now = performance.now();
+    const isDoubleClick = Boolean(
+      lastTap &&
+      lastTap.kind === kind &&
+      lastTap.id === id &&
+      (now - lastTap.time) < 420 &&
+      Math.hypot(evt.clientX - lastTap.x, evt.clientY - lastTap.y) < 12
+    );
     onSelectItem(kind, id);
+
+    if (isDoubleClick) {
+      lastTap = null;
+      if (onSwitchTab) onSwitchTab('inspector');
+      return;
+    }
+    lastTap = { kind, id, time: now, x: evt.clientX, y: evt.clientY };
 
     const { mx, my } = clientToRoomMeters(evt);
     if (kind === 'furniture') {
@@ -937,6 +1004,18 @@ export function setupPlanInteraction({ onRefresh, onSelectItem, onSwitchTab, onC
     const preset = getActivePreset();
     const { mx, my } = clientToRoomMeters(evt);
 
+    if (state.drag.kind === 'human') {
+      const h = state.scaleHuman;
+      const next = clampHumanToRoom({ x: mx - state.drag.offsetX, y: my - state.drag.offsetY }, room);
+      h.x = round2(next.x);
+      h.y = round2(next.y);
+      state.drag.moved = true;
+      const node = document.getElementById('scale-human-2d');
+      if (node) node.setAttribute('transform', `translate(${wx(h.x)} ${wy(h.y)})`);
+      syncHumanTo3D();
+      return;
+    }
+
     if (state.drag.kind === 'furniture') {
       const item = state.drag.item;
       item.x = mx - state.drag.offsetX;
@@ -967,6 +1046,20 @@ export function setupPlanInteraction({ onRefresh, onSelectItem, onSwitchTab, onC
     const dragInfo = state.drag;
     state.drag = null;
     try { svg.releasePointerCapture(evt.pointerId); } catch {}
+    if (dragInfo.moved || cancel) {
+      lastTap = null;
+    }
+    if (dragInfo.kind === 'human') {
+      const node = document.getElementById('scale-human-2d');
+      if (node) node.style.cursor = 'grab';
+      if (cancel) {
+        state.scaleHuman.x = dragInfo.startX;
+        state.scaleHuman.y = dragInfo.startY;
+        if (node) node.setAttribute('transform', `translate(${wx(dragInfo.startX)} ${wy(dragInfo.startY)})`);
+        syncHumanTo3D();
+      }
+      return;
+    }
     if (cancel) {
       if (dragInfo.moved) {
         if (dragInfo.kind === 'furniture') {

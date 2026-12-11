@@ -22,6 +22,7 @@ export const state = {
   stage: 'design',
   viewMode: 'split',
   planPortrait: true,
+  scaleHuman: { on: false, x: null, y: null }, // 1.70 m scale person (view aid, not saved)
   activeTab: 'design',
   layers: {
     electrical: true,

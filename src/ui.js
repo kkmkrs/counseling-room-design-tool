@@ -40,6 +40,8 @@ import {
   clearCounselingLayout
 } from './layouts.js';
 import { renderPlanSVG, exportSVG } from './plan2d.js';
+import { findPlacement } from './furniture-placement.js';
+import { setScaleHumanOn } from './scale-human.js';
 import {
   renderElevationsSVG,
   renderScheduleTable,
@@ -519,6 +521,8 @@ export function renderSidebarUI() {
 
   const badgeFurn = $('badge-furn-count');
   if (badgeFurn) badgeFurn.textContent = `${(preset.furniture || []).length} in room`;
+  const clearFurn = $('btn-clear-furniture');
+  if (clearFurn) clearFurn.hidden = !(preset.furniture || []).length;
 
   const currentWall = (finishes.wallColor || '#E8E2D5').toUpperCase();
   document.querySelectorAll('#wall-swatches .swatch').forEach((btn) => {
@@ -1347,35 +1351,53 @@ export function bindUIEvents() {
     refreshAll({ inspector: true, dirty: true, groups: { room: true } });
   });
 
+  const WALL_VARIANT_SIZES = {
+    mirror: { w: 0.7, h: 1.15 },
+    art: { w: 1.4, h: 1.0 },
+    tv: { w: 1.25, h: 0.72 },
+    whiteboard: { w: 1.8, h: 1.0 }
+  };
   document.querySelectorAll('[data-add-furniture]').forEach((btn) => {
     btn.addEventListener('click', () => {
       pushHistory();
       const type = btn.dataset.addFurniture;
+      const variant = btn.dataset.variant || null;
       const def = FURNITURE_DEFAULTS[type];
       const preset = getActivePreset();
+      const room = state.config.room;
       const id = `f-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
       const item = {
         id,
         type,
         label: def.label,
-        x: round2(clamp(state.config.room.length * 0.45 - def.w / 2, 1.15, state.config.room.length - def.w - 0.15)),
-        y: round2(clamp(state.config.room.width * 0.5 - def.d / 2, 0.15, state.config.room.width - def.d - 0.15)),
+        x: 0,
+        y: 0,
         w: def.w,
         d: def.d,
         h: def.h,
         rot: 0,
         color: def.color
       };
+      if (type === 'acoustic-panel' && variant) {
+        item.variant = variant;
+        item.label = WALL_FEATURE_VARIANTS[variant] || def.label;
+        const size = WALL_VARIANT_SIZES[variant];
+        if (size) { item.w = size.w; item.h = size.h; }
+      }
       if (type === 'modular-chair') {
         const chairDefs = getModularChairDefaults(preset);
         item.variant = chairDefs.variant;
         item.color = chairDefs.color;
       }
-      clampFurnitureToRoom(item, state.config.room);
+      Object.assign(item, findPlacement(item, room, preset));
+      clampFurnitureToRoom(item, room);
       preset.furniture.push(item);
-      selectItem('furniture', id);
-      switchTab('inspector');
+      // Stay on the Layout tab so several items can be added in a row.
+      state.selected = { kind: 'furniture', id };
       refreshAll({ inspector: true, dirty: true, groups: { furniture: true } });
+      btn.classList.add('just-added');
+      setTimeout(() => btn.classList.remove('just-added'), 450);
+      showToast(`Added ${item.label} — drag it on the plan, double-click to edit.`, 'info');
     });
   });
 
@@ -1474,6 +1496,15 @@ export function bindUIEvents() {
       if (state.viewer3d) state.viewer3d.toggleWalkthrough();
     });
   }
+
+  const humanBtn = $('btn-scale-human');
+  const humanBtn2d = $('btn-scale-human-2d');
+  const onHumanToggle = () => {
+    setScaleHumanOn(!state.scaleHuman.on);
+    renderPlanSVG($('plan-svg'), { interactive: true });
+  };
+  if (humanBtn) humanBtn.addEventListener('click', onHumanToggle);
+  if (humanBtn2d) humanBtn2d.addEventListener('click', onHumanToggle);
 
   // Split-pane horizontal resizer
   const resizer = $('split-resizer');

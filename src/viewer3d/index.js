@@ -9,6 +9,8 @@ import {
   disposeGroup
 } from './textures.js';
 import { buildFurnitureMesh } from './furniture.js';
+import { LOW_POWER } from './perf.js';
+import { buildHumanFigure } from './human.js';
 import { rebuildRoom, rebuildPartition, rebuildPendants, rebuildElectrical } from './room.js';
 
 export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCameraInteract, onWalkthroughChange, Reflector } = {}) {
@@ -20,11 +22,11 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
   const camera = new THREE.PerspectiveCamera(74, width / height, 0.05, 60);
   camera.position.set(0.15, 8.1, -0.25);
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  const renderer = new THREE.WebGLRenderer({ antialias: !LOW_POWER, powerPreference: LOW_POWER ? 'low-power' : 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, LOW_POWER ? 1.25 : 2));
   renderer.setSize(width, height);
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = LOW_POWER ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   container.appendChild(renderer.domElement);
@@ -44,6 +46,7 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
   controls.rotateSpeed = 0.72;
   controls.target.set(4.1, 0.5, 2.0);
   controls.maxPolarAngle = Math.PI * 0.56;
+  controls.addEventListener('change', () => wake(250));
   controls.addEventListener('start', () => {
     camAnim = null;
     stopWalkthrough();
@@ -58,7 +61,8 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
   sun.target.position.set(5.5, 0.4, 1.8);
   scene.add(sun.target);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  const shadowRes = LOW_POWER ? 1024 : 2048;
+  sun.shadow.mapSize.set(shadowRes, shadowRes);
   sun.shadow.bias = -0.0005;
   sun.shadow.normalBias = 0.02;
   sun.shadow.camera.near = 1;
@@ -87,6 +91,20 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
   const partGroup = new THREE.Group();
   const pendantGroup = new THREE.Group();
   scene.add(roomGroup, furnGroup, elecGroup, partGroup, pendantGroup);
+
+  // 1.70 m scale figure; position is driven by the 2D plan / shared state
+  let humanFig = null;
+  let humanOn = false;
+  function setHuman(pos) {
+    humanOn = Boolean(pos);
+    if (humanOn && !humanFig) {
+      humanFig = buildHumanFigure(THREE);
+      scene.add(humanFig);
+    }
+    if (!humanFig) return;
+    if (humanOn) humanFig.position.set(pos.x, 0, pos.y);
+    humanFig.visible = humanOn && !walkState;
+  }
 
   const windowViewReady = { day: false, night: false };
   let windowBackdropMatRef = null;
@@ -120,6 +138,7 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
   let liningMatRef = null;
   let partWallMatRef = null;
   let floorLampItems = [];
+  let mirrorBounceItems = [];
   let activeMirrors = [];
 
   const PARTITION_DOOR_REST = 0.28;
@@ -139,6 +158,31 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
   let lastPresetId = null;
   let camAnim = null;
   let fovTarget = 74;
+
+  function updateMirrorBounceLighting() {
+    if (!mirrorBounceItems.length) return;
+    const isNight = currentTheme === 'dark';
+    const { length: L } = getRoomDims();
+    const part = (lastPreset && lastPreset.partition) || { type: 'none', x: 5.06 };
+    const hasClosedPart = Boolean(part.type && part.type !== 'none' && !(part.type === 'folding' && part.open));
+
+    for (const ref of mirrorBounceItems) {
+      const areaFactor = clamp(ref.area / 1.2, 0.35, 1.65);
+      if (isNight) {
+        ref.light.color.set('#ffdfb5');
+        ref.light.intensity = clamp((pendantActive ? 0.55 : 0.32) * areaFactor, 0.12, 0.95);
+        ref.light.distance = clamp(3.2 + areaFactor * 1.1, 3.2, 5.0);
+      } else {
+        const winProx = clamp(ref.mesh.position.x / L, 0.15, 1.0);
+        _dir.set(0, 0, 1).applyAxisAngle(_upVec, ref.mesh.rotation.y);
+        const facingFactor = _dir.x >= 0 ? 1 + 0.35 * _dir.x : 1 + 0.25 * _dir.x;
+        const partFactor = (hasClosedPart && ref.mesh.position.x < part.x) ? 0.55 : 1.0;
+        ref.light.color.set('#eef5ff');
+        ref.light.intensity = clamp(0.95 * areaFactor * (0.35 + 0.65 * winProx) * facingFactor * partFactor, 0.18, 1.85);
+        ref.light.distance = clamp(3.8 + areaFactor * 1.4, 3.8, 6.2);
+      }
+    }
+  }
 
   function applyLighting() {
     const isNight = currentTheme === 'dark';
@@ -232,6 +276,7 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
         if (ref.pointLight) ref.pointLight.intensity = 0;
       }
     }
+    updateMirrorBounceLighting();
   }
 
   function applyFoldingState(t) {
@@ -257,11 +302,22 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
     activeMirrors = [];
     disposeGroup(furnGroup);
     floorLampItems = [];
+    mirrorBounceItems = [];
     let smallLightCount = 0;
+    let mirrorLightCount = 0;
     for (const item of preset.furniture || []) {
       const mesh = buildFurnitureMesh(THREE, item, sharedMats, Reflector);
       if (mesh.userData && Array.isArray(mesh.userData.mirrors)) {
         activeMirrors.push(...mesh.userData.mirrors);
+      }
+      if (mesh.userData && mesh.userData.mirrorBounce) {
+        const mb = mesh.userData.mirrorBounce;
+        if (mirrorLightCount < 3) {
+          mirrorLightCount++;
+          mirrorBounceItems.push(mb);
+        } else if (mb.light && mb.light.parent) {
+          mb.light.parent.remove(mb.light);
+        }
       }
       if (mesh.userData && Array.isArray(mesh.userData.lampRefsList)) {
         for (const ref of mesh.userData.lampRefsList) {
@@ -287,6 +343,9 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
     if (!mesh) return false;
     mesh.position.set(item.x + item.w / 2, 0, item.y + item.d / 2);
     mesh.rotation.y = -((item.rot || 0) * Math.PI) / 180;
+    if (item.type === 'acoustic-panel' && item.variant === 'mirror') {
+      updateMirrorBounceLighting();
+    }
     return true;
   }
 
@@ -552,10 +611,19 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);
+    wake(800);
   }
 
   const ro = new ResizeObserver(resize);
   ro.observe(container);
+
+  // Render-on-demand: full frame rate only while something changes; idle ~2 fps.
+  let wakeUntil = performance.now() + 2000;
+  let lastRenderTime = 0;
+  function wake(ms = 1200) {
+    wakeUntil = Math.max(wakeUntil, performance.now() + ms);
+  }
+  document.addEventListener('visibilitychange', () => wake(600));
 
   function animate() {
     requestAnimationFrame(animate);
@@ -654,7 +722,14 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
       camera.fov += (fovTarget - camera.fov) * 0.14;
       camera.updateProjectionMatrix();
     }
+    if (humanFig) humanFig.visible = humanOn && !walkState;
     controls.update();
+    const animating = Boolean(walkState || camAnim || moveKeys.size > 0 || middleZooming
+      || Math.abs(foldCurrent - foldTarget) > 0.002
+      || (entryDoorPivot && Math.abs(entryDoorAngle - entryDoorTarget) > 0.002)
+      || (partitionDoorPivot && Math.abs(partitionDoorAngle - partitionDoorTarget) > 0.002)
+      || Math.abs(camera.fov - fovTarget) > 0.05);
+    if (animating) wake(250);
     if (middleZooming && !walkState) {
       const curDist = camera.position.distanceTo(controls.target);
       if (lastMiddleDist !== null && curDist < 1.65 && curDist < lastMiddleDist - 0.002) {
@@ -662,11 +737,14 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
       }
       lastMiddleDist = curDist;
     }
-    renderer.render(scene, camera);
+    if (frameNow < wakeUntil || frameNow - lastRenderTime > 500) {
+      lastRenderTime = frameNow;
+      renderer.render(scene, camera);
+    }
   }
   animate();
 
-  return {
+  const api = {
     sync({ config, preset, showElectrical3D, groups = null }) {
       const rebuildAll = !groups;
       const presetChanged = Boolean(preset && preset.id !== lastPresetId);
@@ -725,6 +803,17 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
     isWalkthroughActive,
     setLensFov,
     setTheme,
+    setHuman,
     resize
   };
+  // Any external call (sync, theme, camera preset, resize...) wakes the renderer.
+  for (const key of Object.keys(api)) {
+    const fn = api[key];
+    if (typeof fn !== 'function') continue;
+    api[key] = (...args) => {
+      wake(1500);
+      return fn(...args);
+    };
+  }
+  return api;
 }

@@ -1,4 +1,5 @@
 import { clamp } from '../utils.js';
+import { LOW_POWER } from './perf.js';
 import {
   getColumnFaceY,
   getBottomWallSpans,
@@ -242,9 +243,9 @@ export function rebuildPartition(THREE, ctx) {
   const glassMat = part.frosted !== false
     ? new THREE.MeshPhysicalMaterial({
       color: '#edf2f1',
-      transmission: 0.86,
-      opacity: 1,
-      transparent: false,
+      transmission: LOW_POWER ? 0 : 0.86,
+      opacity: LOW_POWER ? 0.82 : 1,
+      transparent: LOW_POWER,
       roughness: 0.88,
       ior: 1.5,
       thickness: 0.4,
@@ -265,9 +266,9 @@ export function rebuildPartition(THREE, ctx) {
 
   const frostedDoorGlassMat = new THREE.MeshPhysicalMaterial({
     color: '#edf2f1',
-    transmission: 0.86,
-    opacity: 1,
-    transparent: false,
+    transmission: LOW_POWER ? 0 : 0.86,
+    opacity: LOW_POWER ? 0.82 : 1,
+    transparent: LOW_POWER,
     roughness: 0.88,
     ior: 1.5,
     thickness: 0.4,
@@ -389,9 +390,9 @@ export function rebuildPartition(THREE, ctx) {
       const isBrickFrosted = part.frosted === true;
       const brickMat = new THREE.MeshPhysicalMaterial({
         color: isBrickFrosted ? '#ebf1ef' : '#dff0f2',
-        transmission: 0.88,
-        opacity: 1,
-        transparent: false,
+        transmission: LOW_POWER ? 0 : 0.88,
+        opacity: LOW_POWER ? 0.82 : 1,
+        transparent: LOW_POWER,
         roughness: isBrickFrosted ? 0.78 : 0.22,
         ior: 1.52,
         thickness: 0.55,

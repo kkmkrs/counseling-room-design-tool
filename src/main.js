@@ -19,6 +19,7 @@ import {
   bindUIEvents
 } from './ui.js';
 import { createViewer3D } from './viewer3d/index.js';
+import { syncHumanTo3D } from './scale-human.js';
 
 async function initViewer3D() {
   if (state.viewer3d || !state.config) return;
@@ -49,6 +50,7 @@ async function initViewer3D() {
       showElectrical3D: state.stage === 'engineer' && state.layers.electrical3d
     });
     if (state.viewer3d.setTheme) state.viewer3d.setTheme(state.theme);
+    syncHumanTo3D();
   } catch (err) {
     console.warn('3D viewer failed to load or initialize:', err);
     const fb = $('viewer-3d-fallback');
@@ -87,7 +89,10 @@ async function init() {
     setupPlanInteraction({
       onRefresh: (opts) => refreshAll(opts),
       onSelectItem: (kind, id) => selectItem(kind, id),
-      onSwitchTab: (tab) => switchTab(tab),
+      onSwitchTab: (tab) => {
+        switchTab(tab);
+        if (tab === 'inspector') setSidebarCollapsed(false);
+      },
       onCancelPlacement: () => setPlacementType(null)
     });
     renderSnapshotsUI(() => refreshAll({ inspector: true, dirty: true }));
