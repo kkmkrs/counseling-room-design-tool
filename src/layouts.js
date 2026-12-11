@@ -96,18 +96,21 @@ export function applyDeskArrangement(mode) {
       entryPlant.x = opts.plant.x;
       entryPlant.y = opts.plant.y;
     }
-    if (midBookcase && opts.bookcase) {
-      midBookcase.x = opts.bookcase.x;
-      midBookcase.y = round2(room.width - 0.38);
-      midBookcase.w = opts.bookcase.w;
-      midBookcase.d = 0.36;
-      midBookcase.rot = 180;
+    const frontBookcase = midBookcase || doorBookcase;
+    if (frontBookcase && opts.bookcase) {
+      frontBookcase.x = opts.bookcase.x;
+      frontBookcase.y = round2(room.width - 0.38);
+      frontBookcase.w = opts.bookcase.w;
+      frontBookcase.d = 0.36;
+      frontBookcase.rot = 180;
     }
     if (frontRug && opts.rug) {
       frontRug.x = opts.rug.x;
       frontRug.y = opts.rug.y;
       frontRug.w = opts.rug.w;
       frontRug.d = opts.rug.d;
+      if (opts.rug.variant) frontRug.variant = opts.rug.variant;
+      else if (frontRug.variant === 'round') delete frontRug.variant;
     }
   };
 
@@ -176,23 +179,23 @@ export function applyDeskArrangement(mode) {
       }
     } else {
       d2.x = 2.60; d2.y = 2.13; d2.rot = 270;
-      d1.x = 2.95; d1.y = 1.06; d1.rot = 0;
+      d1.x = 2.95; d1.y = 1.08; d1.rot = 0;
       c1.x = 3.70; c1.y = 2.18; c1.rot = 90;
       c2.x = 1.06; c2.y = 2.48; c2.rot = 205;
-      c3.x = 1.84; c3.y = 2.46; c3.rot = 155;
-      c4.x = 1.18; c4.y = 0.22; c4.rot = 330;
+      c3.x = 1.85; c3.y = 2.54; c3.rot = 170;
+      c4.x = 1.11; c4.y = 0.21; c4.rot = 330;
       if (frontSideTable) {
-        frontSideTable.x = 1.24;
-        frontSideTable.y = 1.56;
-        frontSideTable.w = 0.65;
-        frontSideTable.d = 0.65;
+        frontSideTable.x = 1.64;
+        frontSideTable.y = 1.34;
+        frontSideTable.w = 0.60;
+        frontSideTable.d = 0.60;
       }
       placePerimeterStandard({
-        credenza: { x: 1.92, y: 0.03, rot: 0 },
+        credenza: { x: -0.21, y: 1.90, rot: 90 },
         lamp: { x: 0.28, y: 2.74 },
-        plant: { x: 2.52, y: 2.80 },
+        plant: { x: 0.58, y: 2.34 },
         bookcase: { x: 4.28, w: 0.56 },
-        rug: { x: 0.96, y: 0.90, w: 3.04, d: 2.06 }
+        rug: { x: 0.74, y: 0.31, w: 2.70, d: 2.70, variant: 'round' }
       });
     }
   } else if (mode === 'art-craft-island') {
@@ -213,24 +216,24 @@ export function applyDeskArrangement(mode) {
         frontSideTable.y = 2.66;
       }
     } else {
-      d1.x = 2.34; d1.y = 0.74; d1.rot = 180;
-      d2.x = 2.34; d2.y = 1.44; d2.rot = 0;
-      c1.x = 1.74; c1.y = 0.81; c1.rot = 270;
-      c2.x = 1.74; c2.y = 1.51; c2.rot = 270;
-      c3.x = 3.80; c3.y = 0.81; c3.rot = 90;
-      c4.x = 3.80; c4.y = 1.51; c4.rot = 90;
+      d1.x = 2.53; d1.y = 1.16; d1.rot = 270;
+      d2.x = 1.83; d2.y = 1.16; d2.rot = 90;
+      c1.x = 3.66; c1.y = 0.95; c1.rot = 90;
+      c2.x = 3.66; c2.y = 1.56; c2.rot = 90;
+      c3.x = 1.58; c3.y = 0.90; c3.rot = 270;
+      c4.x = 1.58; c4.y = 1.60; c4.rot = 270;
       if (frontSideTable) {
         frontSideTable.w = 0.45;
         frontSideTable.d = 0.45;
-        frontSideTable.x = 3.74;
-        frontSideTable.y = 2.72;
+        frontSideTable.x = 1.34;
+        frontSideTable.y = 2.76;
       }
       placePerimeterStandard({
         credenza: { x: 0.26, y: 2.78, rot: 180 },
         lamp: { x: 1.00, y: 0.01 },
-        plant: { x: 1.44, y: 2.80 },
-        bookcase: { x: 4.28, w: 0.56 },
-        rug: { x: 1.51, y: 0.43, w: 3.04, d: 2.06 }
+        plant: { x: 0.08, y: 1.45 },
+        bookcase: { x: 4.26, w: 0.56 },
+        rug: { x: 1.36, y: 0.44, w: 3.06, d: 2.20 }
       });
     }
   } else if (mode === 'workshop-6') {
@@ -263,6 +266,43 @@ export function applyDeskArrangement(mode) {
       frontSideTable.d = 0.45;
       frontSideTable.x = 2.32;
       frontSideTable.y = compact ? 2.68 : 2.72;
+    }
+  } else if (mode === 'peninsula-4') {
+    d1.showLaptop = false;
+    d2.showLaptop = false;
+    if (compact) {
+      const x1 = round2(clamp(frontLen * 0.45 - 0.70, 1.05, frontLen - 1.50));
+      const x2 = round2(x1 + 0.70);
+      const yDesk = round2(room.width - 1.05);
+      d1.x = x1; d1.y = yDesk; d1.rot = 270;
+      d2.x = x2; d2.y = yDesk; d2.rot = 90;
+      c3.x = round2(x1 - 0.19); c3.y = round2(yDesk - 0.14); c3.rot = 270;
+      c4.x = round2(x1 - 0.23); c4.y = round2(yDesk + 0.46); c4.rot = 270;
+      c1.x = round2(x2 + 1.06); c1.y = round2(yDesk - 0.22); c1.rot = 90;
+      c2.x = round2(x2 + 1.07); c2.y = round2(yDesk + 0.45); c2.rot = 90;
+      if (frontSideTable) {
+        frontSideTable.x = 0.08; frontSideTable.y = 1.41; frontSideTable.w = 0.45; frontSideTable.d = 0.45;
+      }
+    } else {
+      d1.x = 1.70; d1.y = 2.17; d1.rot = 270;
+      d2.x = 2.40; d2.y = 2.17; d2.rot = 90;
+      c1.x = 3.46; c1.y = 1.95; c1.rot = 90;
+      c2.x = 3.47; c2.y = 2.62; c2.rot = 90;
+      c3.x = 1.51; c3.y = 2.03; c3.rot = 270;
+      c4.x = 1.47; c4.y = 2.63; c4.rot = 270;
+      if (frontSideTable) {
+        frontSideTable.x = 0.08;
+        frontSideTable.y = 1.41;
+        frontSideTable.w = 0.45;
+        frontSideTable.d = 0.45;
+      }
+      placePerimeterStandard({
+        credenza: { x: 2.28, y: 0, rot: 180 },
+        lamp: { x: 1.00, y: 0.01 },
+        plant: { x: 0.11, y: 1.92 },
+        bookcase: { x: 0.21, w: 0.56 },
+        rug: { x: 1.24, y: 1.16, w: 3.04, d: 2.06 }
+      });
     }
   }
 
@@ -326,9 +366,17 @@ export function applyCounselingLayout(mode) {
   let armchairs = preset.furniture.filter((f) => f.type === 'armchair' && f.x >= splitX - 0.1);
   let table = preset.furniture.find((f) => f.type === 'coffee-table' && f.x >= splitX - 0.1 && !isEndTable(f));
   let endTable = preset.furniture.find((f) => isEndTable(f) && f.x >= splitX - 0.1);
-  if (mode !== 'one-to-one-angled' && mode !== 'window-lounge' && endTable) {
+  if (endTable) {
     preset.furniture = preset.furniture.filter((f) => f.id !== endTable.id);
     endTable = null;
+  }
+  const backRug = preset.furniture.find((f) => f.type === 'rug' && f.x >= splitX - 0.3);
+  if (mode !== 'window-lounge' && backRug && backRug.variant === 'round') {
+    backRug.w = 2.50;
+    backRug.d = 2.50;
+    backRug.x = round2(Math.max(splitX + 0.25, L - 3.10));
+    backRug.y = 0.31;
+    delete backRug.variant;
   }
   let backModularChairs = preset.furniture.filter((f) => f.type === 'modular-chair' && f.x >= splitX - 0.1);
 
@@ -338,6 +386,9 @@ export function applyCounselingLayout(mode) {
   const backStorageStart = round2(Math.max(splitX + 0.24, backSpan[0] + 0.04));
 
   const storage = preset.furniture.find((f) => (f.type === 'bookshelf' || f.type === 'credenza') && f.x >= splitX - 0.1);
+  if (storage && storage.type === 'bookshelf') {
+    storage.tableLamps = ['front-right'];
+  }
   const lamp = preset.furniture.find((f) => f.type === 'floor-lamp' && f.x >= splitX - 0.1);
   const plant = preset.furniture.find((f) => f.type === 'plant' && f.x >= splitX - 0.1);
 
@@ -457,58 +508,25 @@ export function applyCounselingLayout(mode) {
     sofa.x = round2(backCenter - 0.66); sofa.y = 0.07; sofa.rot = 0;
     armchairs[0].x = round2(L - 1.45); armchairs[0].y = round2(W - 1.06); armchairs[0].w = 0.76; armchairs[0].d = 0.78; armchairs[0].rot = 162;
     table.x = round2(L - 1.05); table.y = round2(midY - 0.55); table.w = 0.75; table.d = 0.75;
-    if (!endTable) {
-      endTable = {
-        id: 'counsel-endtable',
-        type: 'coffee-table',
-        label: 'Sofa Side Table',
-        x: round2(sofa.x - 0.60),
-        y: 0.14,
-        w: 0.50,
-        d: 0.50,
-        h: 0.48,
-        rot: 0,
-        color: '#B68D65',
-        buyingTip: 'Compact 50 cm bedside end table beside client sofa.'
-      };
-      preset.furniture.push(endTable);
-    } else {
-      endTable.x = round2(sofa.x - 0.60); endTable.y = 0.14; endTable.w = 0.50; endTable.d = 0.50; endTable.rot = 0;
-    }
     placeStorage(backStorageStart, 1.20);
     if (lamp) { lamp.x = round2(L - 0.51); lamp.y = 0.11; }
     if (plant) { plant.x = round2(L - 0.49); plant.y = round2(W - 0.56); }
   } else if (mode === 'window-lounge') {
     ensureSofa(1.50);
     ensureArmchairs(2);
-    sofa.x = round2(splitX - 0.08); sofa.y = round2(midY - 0.17); sofa.rot = 263;
-    armchairs[0].x = round2(L - 1.11); armchairs[0].y = round2(W - 1.20); armchairs[0].w = 0.76; armchairs[0].d = 0.78; armchairs[0].rot = 155;
-    armchairs[1].x = round2(L - 1.16); armchairs[1].y = 0.32; armchairs[1].w = 0.76; armchairs[1].d = 0.78; armchairs[1].rot = 25;
-    table.x = round2(clamp((splitX + L) / 2 - 0.28, splitX + 0.90, L - 2.05)); table.y = round2(midY - 0.33); table.w = 0.75; table.d = 0.75;
-    if (!endTable) {
-      endTable = {
-        id: 'counsel-endtable',
-        type: 'coffee-table',
-        label: 'Coffee / Side Table',
-        x: round2(L - 1.91),
-        y: 0.16,
-        w: 0.50,
-        d: 0.50,
-        h: 0.48,
-        rot: 0,
-        color: '#B68D65',
-        tableLamps: ['center'],
-        buyingTip: 'Compact 50 cm accent side table beside window armchair.'
-      };
-      preset.furniture.push(endTable);
-    } else {
-      endTable.x = round2(L - 1.91); endTable.y = 0.16; endTable.w = 0.50; endTable.d = 0.50; endTable.rot = 0;
-      if (!Array.isArray(endTable.tableLamps) || !endTable.tableLamps.length) {
-        endTable.tableLamps = ['center'];
-      }
+    sofa.x = round2(splitX + 0.21); sofa.y = round2(midY - 0.29); sofa.rot = 270;
+    armchairs[0].x = round2(L - 1.36); armchairs[0].y = round2(W - 1.04); armchairs[0].w = 0.76; armchairs[0].d = 0.78; armchairs[0].rot = 140;
+    armchairs[1].x = round2(L - 1.25); armchairs[1].y = 0.25; armchairs[1].w = 0.76; armchairs[1].d = 0.78; armchairs[1].rot = 40;
+    table.x = round2(L - 0.90); table.y = round2(midY - 0.38); table.w = 0.75; table.d = 0.75;
+    if (backRug) {
+      backRug.w = 2.60;
+      backRug.d = 2.60;
+      backRug.x = round2(Math.max(splitX + 0.15, L - 2.99));
+      backRug.y = round2(Math.max(0.15, (W - 2.60) / 2));
+      backRug.variant = 'round';
     }
     placeStorage(backStorageStart, 1.32);
-    if (lamp) { lamp.x = round2(L - 1.67); lamp.y = round2(W - 0.48); }
+    if (lamp) { lamp.x = round2(L - 0.44); lamp.y = round2(W - 0.43); }
     if (plant) { plant.x = round2(L - 0.47); plant.y = round2(midY - 0.31); }
   } else if (mode === 'couples-family') {
     ensureSofa(1.75);
@@ -548,13 +566,13 @@ export function applyCounselingLayout(mode) {
   } else if (mode === 'alcove-refuge') {
     ensureSofa(1.75);
     ensureArmchairs(2);
-    sofa.x = round2(backCenter - 0.81); sofa.y = round2(W - 0.94); sofa.rot = 180;
-    armchairs[0].x = round2(backCenter - 0.88); armchairs[0].y = 0.16; armchairs[0].w = 0.76; armchairs[0].d = 0.78; armchairs[0].rot = 335;
-    armchairs[1].x = round2(backCenter + 0.21); armchairs[1].y = 0.16; armchairs[1].w = 0.76; armchairs[1].d = 0.78; armchairs[1].rot = 25;
-    table.x = round2(backCenter - 0.33); table.y = round2(midY - 0.37); table.w = 0.75; table.d = 0.75;
+    sofa.x = round2(backCenter - 0.77); sofa.y = round2(W - 0.85); sofa.rot = 180;
+    armchairs[0].x = round2(backCenter - 0.78); armchairs[0].y = 0.15; armchairs[0].w = 0.76; armchairs[0].d = 0.78; armchairs[0].rot = 350;
+    armchairs[1].x = round2(backCenter + 0.24); armchairs[1].y = 0.14; armchairs[1].w = 0.76; armchairs[1].d = 0.78; armchairs[1].rot = 10;
+    table.x = round2(backCenter - 0.24); table.y = round2(midY - 0.35); table.w = 0.75; table.d = 0.75;
     placeStorage(backStorageStart, 0.54);
-    if (lamp) { lamp.x = round2(L - 0.63); lamp.y = 0.16; }
-    if (plant) { plant.x = round2(L - 0.65); plant.y = round2(W - 0.56); }
+    if (lamp) { lamp.x = round2(L - 0.51); lamp.y = 0.16; }
+    if (plant) { plant.x = round2(L - 0.53); plant.y = round2(W - 0.56); }
   } else if (mode === 'creative-play-lounge') {
     ensureSofa(1.75);
     ensureArmchairs(1);

@@ -88,7 +88,7 @@ async function init() {
     bindUIEvents();
     setupPlanInteraction({
       onRefresh: (opts) => refreshAll(opts),
-      onSelectItem: (kind, id) => selectItem(kind, id),
+      onSelectItem: (kind, id, opts) => selectItem(kind, id, opts),
       onSwitchTab: (tab) => {
         switchTab(tab);
         if (tab === 'inspector') setSidebarCollapsed(false);

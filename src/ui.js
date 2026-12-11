@@ -113,8 +113,11 @@ export function refreshAll(options = {}) {
   updateHistoryButtons();
 
   if (state.viewer3d) {
-    if (furnitureTransformOnly && state.viewer3d.updateFurnitureTransform(furnitureTransformOnly)) {
-      return;
+    if (furnitureTransformOnly) {
+      const ok = Array.isArray(furnitureTransformOnly)
+        ? furnitureTransformOnly.every((it) => state.viewer3d.updateFurnitureTransform(it))
+        : state.viewer3d.updateFurnitureTransform(furnitureTransformOnly);
+      if (ok) return;
     }
     state.viewer3d.sync({
       config: state.config,
@@ -126,8 +129,11 @@ export function refreshAll(options = {}) {
   }
 }
 
-export function selectItem(kind, id) {
+export function selectItem(kind, id, { keepMulti = false } = {}) {
   state.selected = kind && id ? { kind, id } : null;
+  if (!keepMulti) {
+    state.selectedIds = (kind === 'furniture' && id) ? [id] : [];
+  }
   renderPlanSVG($('plan-svg'), { interactive: true });
   renderScheduleTable($('schedule-table'), { onSelectItem: selectItem, onSwitchTab: switchTab });
   renderScopeAndFurniture($('scope-list'), $('furniture-table'), { onSelectItem: selectItem, onSwitchTab: switchTab });
@@ -476,7 +482,8 @@ export function renderSidebarUI() {
     'coaching-wall': 'Coaching',
     'welcome-reception': 'Reception',
     'art-craft-island': 'Art Island',
-    'workshop-6': 'Workshop'
+    'workshop-6': 'Workshop',
+    'peninsula-4': 'Peninsula'
   };
   const isEmptyRoom = (preset.furniture || []).length === 0;
   const badgeDesk = $('badge-desk-mode');
@@ -711,14 +718,14 @@ export function renderInspector() {
           item.d = size;
           item.x = round2(cx - size / 2);
           item.y = round2(cy - size / 2);
-          clampFurnitureToRoom(item, room);
+          clampFurnitureToRoom(item, room, preset.soundproofing);
         } else {
           if (key === 'w') item.w = clamp(round2(val), 0.1, room.length);
           else if (key === 'd') item.d = clamp(round2(val), 0.02, room.width);
           else if (key === 'h') item.h = clamp(round2(val), 0.01, room.height);
           else if (key === 'rot') item.rot = ((Math.round(val) % 360) + 360) % 360;
           else item[key] = round2(val);
-          if (key !== 'h') clampFurnitureToRoom(item, room);
+          if (key !== 'h') clampFurnitureToRoom(item, room, preset.soundproofing);
         }
         refreshAll({ inspector: true, dirty: true, groups: { furniture: true } });
       });
@@ -739,13 +746,13 @@ export function renderInspector() {
     $('ins-rot-45').addEventListener('click', () => {
       pushHistory();
       item.rot = ((item.rot || 0) + 45) % 360;
-      clampFurnitureToRoom(item, room);
+      clampFurnitureToRoom(item, room, preset.soundproofing);
       refreshAll({ inspector: true, dirty: true, furnitureTransformOnly: item });
     });
     $('ins-rot-90').addEventListener('click', () => {
       pushHistory();
       item.rot = ((item.rot || 0) + 90) % 360;
-      clampFurnitureToRoom(item, room);
+      clampFurnitureToRoom(item, room, preset.soundproofing);
       refreshAll({ inspector: true, dirty: true, furnitureTransformOnly: item });
     });
     const dupBtn = $('ins-duplicate');
@@ -827,7 +834,7 @@ export function renderInspector() {
           item.d = size;
           item.x = round2(cx - size / 2);
           item.y = round2(cy - size / 2);
-          clampFurnitureToRoom(item, room);
+          clampFurnitureToRoom(item, room, preset.soundproofing);
         }
         refreshAll({ inspector: true, dirty: true, groups: { furniture: true } });
       });
@@ -1021,7 +1028,7 @@ export function rotateSelectedFurniture(deltaDeg = 45) {
   if (!item) return false;
   pushHistory();
   item.rot = (((item.rot || 0) + deltaDeg) % 360 + 360) % 360;
-  clampFurnitureToRoom(item, state.config.room);
+  clampFurnitureToRoom(item, state.config.room, preset.soundproofing);
   refreshAll({ inspector: true, dirty: true, furnitureTransformOnly: item });
   return true;
 }
@@ -1060,7 +1067,7 @@ export function duplicateSelectedFurniture() {
   copy.id = `f-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
   copy.x = round2(copy.x + 0.25);
   copy.y = round2(copy.y + 0.25);
-  clampFurnitureToRoom(copy, state.config.room);
+  clampFurnitureToRoom(copy, state.config.room, preset.soundproofing);
   preset.furniture.push(copy);
   selectItem('furniture', copy.id);
   refreshAll({ inspector: true, dirty: true, groups: { furniture: true } });
@@ -1104,6 +1111,7 @@ export function bindUIEvents() {
   $('preset-select').addEventListener('change', (e) => {
     state.config.activePresetId = e.target.value;
     state.selected = null;
+    state.selectedIds = [];
     refreshAll({ inspector: true, dirty: false });
   });
 
@@ -1390,10 +1398,11 @@ export function bindUIEvents() {
         item.color = chairDefs.color;
       }
       Object.assign(item, findPlacement(item, room, preset));
-      clampFurnitureToRoom(item, room);
+      clampFurnitureToRoom(item, room, preset.soundproofing);
       preset.furniture.push(item);
       // Stay on the Layout tab so several items can be added in a row.
       state.selected = { kind: 'furniture', id };
+      state.selectedIds = [id];
       refreshAll({ inspector: true, dirty: true, groups: { furniture: true } });
       btn.classList.add('just-added');
       setTimeout(() => btn.classList.remove('just-added'), 450);
@@ -1412,6 +1421,7 @@ export function bindUIEvents() {
       preset.deskArrangement = null;
       preset.counselingSeating = null;
       if (state.selected && state.selected.kind === 'furniture') state.selected = null;
+      state.selectedIds = [];
       refreshAll({ inspector: true, dirty: true, groups: { furniture: true } });
       showToast('Cleared all furniture.', 'info');
     });
@@ -1497,13 +1507,11 @@ export function bindUIEvents() {
     });
   }
 
-  const humanBtn = $('btn-scale-human');
   const humanBtn2d = $('btn-scale-human-2d');
   const onHumanToggle = () => {
     setScaleHumanOn(!state.scaleHuman.on);
     renderPlanSVG($('plan-svg'), { interactive: true });
   };
-  if (humanBtn) humanBtn.addEventListener('click', onHumanToggle);
   if (humanBtn2d) humanBtn2d.addEventListener('click', onHumanToggle);
 
   // Split-pane horizontal resizer

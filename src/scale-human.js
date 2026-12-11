@@ -74,7 +74,7 @@ export function setScaleHumanOn(on) {
     if (h.x == null || h.y == null) Object.assign(h, findClearHumanSpot(room, getActivePreset()));
     else Object.assign(h, clampHumanToRoom(h, room));
   }
-  for (const id of ['btn-scale-human', 'btn-scale-human-2d']) {
+  for (const id of ['btn-scale-human-2d']) {
     const btn = document.getElementById(id);
     if (!btn) continue;
     btn.setAttribute('aria-pressed', String(h.on));

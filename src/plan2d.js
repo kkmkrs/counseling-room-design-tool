@@ -5,7 +5,7 @@ import {
 import { $, clamp, round2, svgEl, px, wx, wy, downloadTextFile } from './utils.js';
 import {
   getColumnFaceY, getBottomWallSpans, getZoneAreas,
-  clampFurnitureToRoom, getElectricalWorldPos,
+  clampFurnitureToRoom, resolveFurnitureCollision, resolveGroupFurnitureMove, getElectricalWorldPos,
   getSurfaceLampOffset, getPendantCenters
 } from './geometry.js';
 import { state, getActivePreset, getActiveFinishes, captureSnapshotState, pushHistory } from './state.js';
@@ -571,8 +571,14 @@ export function renderPlanSVG(svgTarget, options = {}) {
       const rank = (t) => (t === 'rug' ? 0 : t === 'acoustic-panel' ? 1 : 2);
       return rank(a.type) - rank(b.type);
     });
+    const multiSet = interactive && Array.isArray(state.selectedIds) && state.selectedIds.length
+      ? new Set(state.selectedIds)
+      : null;
     for (const item of ordered) {
-      const isSel = interactive && state.selected && state.selected.kind === 'furniture' && state.selected.id === item.id;
+      const isSel = interactive && (
+        (state.selected && state.selected.kind === 'furniture' && state.selected.id === item.id) ||
+        Boolean(multiSet && multiSet.has(item.id))
+      );
       drawFurniture2D(fg, item, isSel, portrait);
     }
   }
@@ -910,6 +916,7 @@ export function setupPlanInteraction({ onRefresh, onSelectItem, onSwitchTab, onC
     if (!target) {
       lastTap = null;
       state.selected = null;
+      state.selectedIds = [];
       renderPlanSVG(svg, { interactive: true });
       onSelectItem(null, null);
       return;
@@ -936,6 +943,21 @@ export function setupPlanInteraction({ onRefresh, onSelectItem, onSwitchTab, onC
       svg.setPointerCapture(evt.pointerId);
       return;
     }
+
+    if (kind === 'furniture' && evt.shiftKey) {
+      lastTap = null;
+      const cur = Array.isArray(state.selectedIds) && state.selectedIds.length
+        ? [...state.selectedIds]
+        : (state.selected && state.selected.kind === 'furniture' ? [state.selected.id] : []);
+      const idx = cur.indexOf(id);
+      if (idx >= 0) cur.splice(idx, 1);
+      else cur.push(id);
+      state.selectedIds = cur;
+      const primaryId = cur.length ? cur[cur.length - 1] : null;
+      onSelectItem(primaryId ? 'furniture' : null, primaryId, { keepMulti: true });
+      return;
+    }
+
     const now = performance.now();
     const isDoubleClick = Boolean(
       lastTap &&
@@ -944,7 +966,14 @@ export function setupPlanInteraction({ onRefresh, onSelectItem, onSwitchTab, onC
       (now - lastTap.time) < 420 &&
       Math.hypot(evt.clientX - lastTap.x, evt.clientY - lastTap.y) < 12
     );
-    onSelectItem(kind, id);
+    const inMultiGroup = kind === 'furniture' &&
+      Array.isArray(state.selectedIds) &&
+      state.selectedIds.length > 1 &&
+      state.selectedIds.includes(id);
+
+    if (!inMultiGroup || isDoubleClick) {
+      onSelectItem(kind, id);
+    }
 
     if (isDoubleClick) {
       lastTap = null;
@@ -957,9 +986,14 @@ export function setupPlanInteraction({ onRefresh, onSelectItem, onSwitchTab, onC
     if (kind === 'furniture') {
       const item = preset.furniture.find((f) => f.id === id);
       if (!item) return;
+      const dragItems = inMultiGroup
+        ? preset.furniture.filter((f) => state.selectedIds.includes(f.id))
+        : [item];
       state.drag = {
         kind: 'furniture',
         item,
+        items: dragItems.map((it) => ({ item: it, startX: it.x, startY: it.y })),
+        collapseOnClick: inMultiGroup ? id : null,
         pointerId: evt.pointerId,
         startClientX: evt.clientX,
         startClientY: evt.clientY,
@@ -1017,14 +1051,30 @@ export function setupPlanInteraction({ onRefresh, onSelectItem, onSwitchTab, onC
     }
 
     if (state.drag.kind === 'furniture') {
-      const item = state.drag.item;
-      item.x = mx - state.drag.offsetX;
-      item.y = my - state.drag.offsetY;
-      clampFurnitureToRoom(item, room);
-      if (item.x !== state.drag.startX || item.y !== state.drag.startY) {
-        state.drag.moved = true;
+      if (state.drag.items && state.drag.items.length > 1) {
+        const targetDx = (mx - state.drag.offsetX) - state.drag.startX;
+        const targetDy = (my - state.drag.offsetY) - state.drag.startY;
+        resolveGroupFurnitureMove(state.drag.items, targetDx, targetDy, room, preset);
+        if (state.drag.items.some((e) => e.item.x !== e.startX || e.item.y !== e.startY)) {
+          state.drag.moved = true;
+        }
+        onRefresh({
+          inspector: false,
+          dirty: true,
+          furnitureTransformOnly: state.drag.items.map((e) => e.item)
+        });
+      } else {
+        const item = state.drag.item;
+        const prevX = item.x;
+        const prevY = item.y;
+        item.x = mx - state.drag.offsetX;
+        item.y = my - state.drag.offsetY;
+        resolveFurnitureCollision(item, prevX, prevY, room, preset);
+        if (item.x !== state.drag.startX || item.y !== state.drag.startY) {
+          state.drag.moved = true;
+        }
+        onRefresh({ inspector: false, dirty: true, furnitureTransformOnly: item });
       }
-      onRefresh({ inspector: false, dirty: true, furnitureTransformOnly: item });
     } else if (state.drag.kind === 'electrical') {
       const item = state.drag.item;
       if (item.wall === 'ceiling') {
@@ -1060,11 +1110,21 @@ export function setupPlanInteraction({ onRefresh, onSelectItem, onSwitchTab, onC
       }
       return;
     }
+    const furnTransformArg = dragInfo.kind === 'furniture'
+      ? (dragInfo.items && dragInfo.items.length > 1 ? dragInfo.items.map((e) => e.item) : dragInfo.item)
+      : null;
     if (cancel) {
       if (dragInfo.moved) {
         if (dragInfo.kind === 'furniture') {
-          dragInfo.item.x = dragInfo.startX;
-          dragInfo.item.y = dragInfo.startY;
+          if (dragInfo.items) {
+            for (const e of dragInfo.items) {
+              e.item.x = e.startX;
+              e.item.y = e.startY;
+            }
+          } else {
+            dragInfo.item.x = dragInfo.startX;
+            dragInfo.item.y = dragInfo.startY;
+          }
         } else if (dragInfo.kind === 'electrical') {
           dragInfo.item.wall = dragInfo.startWall;
           dragInfo.item.pos = dragInfo.startPos;
@@ -1074,10 +1134,14 @@ export function setupPlanInteraction({ onRefresh, onSelectItem, onSwitchTab, onC
         onRefresh({
           inspector: true,
           dirty: false,
-          furnitureTransformOnly: dragInfo.kind === 'furniture' ? dragInfo.item : null,
+          furnitureTransformOnly: furnTransformArg,
           groups: dragInfo.kind === 'electrical' ? { electrical: true } : undefined
         });
       }
+      return;
+    }
+    if (!dragInfo.moved && dragInfo.collapseOnClick) {
+      onSelectItem('furniture', dragInfo.collapseOnClick);
       return;
     }
     if (dragInfo.moved) {
@@ -1085,7 +1149,7 @@ export function setupPlanInteraction({ onRefresh, onSelectItem, onSwitchTab, onC
       onRefresh({
         inspector: true,
         dirty: true,
-        furnitureTransformOnly: dragInfo.kind === 'furniture' ? dragInfo.item : null,
+        furnitureTransformOnly: furnTransformArg,
         groups: dragInfo.kind === 'electrical' ? { electrical: true } : undefined
       });
     }

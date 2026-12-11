@@ -62,6 +62,8 @@ export function getZoneAreas(room, partition) {
   };
 }
 
+export const SOUNDPROOF_THICKNESS = 0.075;
+
 export function getFurnitureFootprint(item) {
   const rad = ((item.rot || 0) * Math.PI) / 180;
   const c = Math.abs(Math.cos(rad));
@@ -72,15 +74,323 @@ export function getFurnitureFootprint(item) {
   };
 }
 
-export function clampFurnitureToRoom(item, room) {
+const COLLISION_CORE_SCALE = {
+  'floor-lamp': 0.52,
+  plant: 0.62,
+  'coffee-table': 0.86
+};
+
+export function getCollisionFootprint(item) {
+  const { bw, bd } = getFurnitureFootprint(item);
+  const scale = COLLISION_CORE_SCALE[item.type] ?? 1;
+  return { bw: bw * scale, bd: bd * scale };
+}
+
+export function getRoomInnerBounds(room, soundproofing = null) {
+  const spWalls = (soundproofing && Array.isArray(soundproofing.walls)) ? soundproofing.walls : [];
+  return {
+    minX: spWalls.includes('left') ? SOUNDPROOF_THICKNESS : 0,
+    maxX: room.length,
+    minY: spWalls.includes('top') ? SOUNDPROOF_THICKNESS : 0,
+    maxY: spWalls.includes('bottom') ? Math.max(0, room.width - SOUNDPROOF_THICKNESS) : room.width
+  };
+}
+
+export function clampFurnitureToRoom(item, room, soundproofing = null) {
   const { bw, bd } = getFurnitureFootprint(item);
   const halfW = bw / 2;
   const halfD = bd / 2;
-  const cx = clamp(item.x + item.w / 2, halfW, Math.max(halfW, room.length - halfW));
-  const cy = clamp(item.y + item.d / 2, halfD, Math.max(halfD, room.width - halfD));
-  item.x = round2(cx - item.w / 2);
-  item.y = round2(cy - item.d / 2);
+  const bounds = getRoomInnerBounds(room, soundproofing);
+  const loX = bounds.minX + halfW;
+  const hiX = Math.max(loX, bounds.maxX - halfW);
+  const loY = bounds.minY + halfD;
+  const hiY = Math.max(loY, bounds.maxY - halfD);
+  const cx = clamp(item.x + item.w / 2, loX, hiX);
+  const cy = clamp(item.y + item.d / 2, loY, hiY);
+  let rx = round2(cx - item.w / 2);
+  let ry = round2(cy - item.d / 2);
+  const eps = 1e-6;
+  if (rx + item.w / 2 - halfW < bounds.minX - eps) rx = round2(rx + 0.01);
+  if (rx + item.w / 2 + halfW > bounds.maxX + eps) rx = round2(rx - 0.01);
+  if (ry + item.d / 2 - halfD < bounds.minY - eps) ry = round2(ry + 0.01);
+  if (ry + item.d / 2 + halfD > bounds.maxY + eps) ry = round2(ry - 0.01);
+  item.x = rx;
+  item.y = ry;
   return item;
+}
+
+function makeItemOBB(item, x, y, useCoreScale = true) {
+  const scale = useCoreScale ? (COLLISION_CORE_SCALE[item.type] ?? 1) : 1;
+  const rad = ((item.rot || 0) * Math.PI) / 180;
+  const ux = Math.cos(rad);
+  const uy = Math.sin(rad);
+  return {
+    cx: x + item.w / 2,
+    cy: y + item.d / 2,
+    hx: (item.w * scale) / 2,
+    hy: (item.d * scale) / 2,
+    ux,
+    uy,
+    vx: -uy,
+    vy: ux
+  };
+}
+
+function makeColumnOBB(col) {
+  return {
+    cx: col.x + col.w / 2,
+    cy: col.y + col.d / 2,
+    hx: col.w / 2,
+    hy: col.d / 2,
+    ux: 1,
+    uy: 0,
+    vx: 0,
+    vy: 1
+  };
+}
+
+function obbOverlapMTV(a, b, eps = 0.004) {
+  const dx = b.cx - a.cx;
+  const dy = b.cy - a.cy;
+  const axes = [
+    [a.ux, a.uy],
+    [a.vx, a.vy],
+    [b.ux, b.uy],
+    [b.vx, b.vy]
+  ];
+  let minOverlap = Infinity;
+  let bestAx = 0;
+  let bestAy = 0;
+
+  for (let i = 0; i < 4; i++) {
+    const ax = axes[i][0];
+    const ay = axes[i][1];
+    const dist = dx * ax + dy * ay;
+    const projA = a.hx * Math.abs(a.ux * ax + a.uy * ay) + a.hy * Math.abs(a.vx * ax + a.vy * ay);
+    const projB = b.hx * Math.abs(b.ux * ax + b.uy * ay) + b.hy * Math.abs(b.vx * ax + b.vy * ay);
+    const overlap = projA + projB - Math.abs(dist);
+    if (overlap <= eps) return null;
+    if (overlap < minOverlap) {
+      minOverlap = overlap;
+      const sign = dist >= 0 ? -1 : 1;
+      bestAx = ax * sign;
+      bestAy = ay * sign;
+    }
+  }
+  return { dx: bestAx * minOverlap, dy: bestAy * minOverlap };
+}
+
+const CHAIR_TYPES = new Set(['modular-chair', 'office-chair', 'guest-chair']);
+
+function doesFurnitureConflict(item, other) {
+  if (!other || other.id === item.id) return false;
+  if (item.type === 'rug') return other.type === 'rug';
+  if (other.type === 'rug') return false;
+  if (
+    (item.type === 'desk' && CHAIR_TYPES.has(other.type)) ||
+    (other.type === 'desk' && CHAIR_TYPES.has(item.type))
+  ) {
+    return false;
+  }
+  const isPanel = item.type === 'acoustic-panel';
+  const otherPanel = other.type === 'acoustic-panel';
+  if (isPanel && otherPanel) return true;
+  if (isPanel) return (other.h || 0) >= 1.2;
+  if (otherPanel) return (item.h || 0) >= 1.2;
+  return true;
+}
+
+function collectSolidObstacles(item, room, preset) {
+  const obbs = [];
+  for (const col of room.columns || []) {
+    obbs.push(makeColumnOBB(col));
+  }
+  for (const other of (preset && preset.furniture) || []) {
+    if (!doesFurnitureConflict(item, other)) continue;
+    obbs.push(makeItemOBB(other, other.x, other.y, true));
+  }
+  return obbs;
+}
+
+export function resolveFurnitureCollision(item, prevX, prevY, room, preset) {
+  const sp = preset ? preset.soundproofing : null;
+  clampFurnitureToRoom(item, room, sp);
+  const clampedTargetX = item.x;
+  const clampedTargetY = item.y;
+
+  const obstacles = collectSolidObstacles(item, room, preset);
+  if (!obstacles.length) return item;
+
+  const eps = 0.004;
+
+  const overlapsAny = (x, y) => {
+    const a = makeItemOBB(item, x, y, true);
+    for (const b of obstacles) {
+      if (obbOverlapMTV(a, b, eps)) return true;
+    }
+    return false;
+  };
+
+  if (!overlapsAny(clampedTargetX, clampedTargetY)) return item;
+
+  // Axis-slide: try preserving prevY or prevX so dragged furniture glides smoothly along edges.
+  const prevCopy = { ...item, x: prevX, y: prevY };
+  clampFurnitureToRoom(prevCopy, room, sp);
+  const slideXClear = !overlapsAny(clampedTargetX, prevCopy.y);
+  const slideYClear = !overlapsAny(prevCopy.x, clampedTargetY);
+  if (slideXClear || slideYClear) {
+    if (slideXClear && slideYClear) {
+      const dx = Math.hypot(0, prevCopy.y - clampedTargetY);
+      const dy = Math.hypot(prevCopy.x - clampedTargetX, 0);
+      if (dx <= dy) {
+        item.x = clampedTargetX;
+        item.y = prevCopy.y;
+      } else {
+        item.x = prevCopy.x;
+        item.y = clampedTargetY;
+      }
+    } else if (slideXClear) {
+      item.x = clampedTargetX;
+      item.y = prevCopy.y;
+    } else {
+      item.x = prevCopy.x;
+      item.y = clampedTargetY;
+    }
+    return item;
+  }
+
+  // Minimum-translation push-out using rotated SAT MTV.
+  let px = clampedTargetX;
+  let py = clampedTargetY;
+  for (let pass = 0; pass < 3; pass++) {
+    let pushed = false;
+    for (const b of obstacles) {
+      const a = makeItemOBB(item, px, py, true);
+      const mtv = obbOverlapMTV(a, b, eps);
+      if (mtv) {
+        px += mtv.dx;
+        py += mtv.dy;
+        pushed = true;
+      }
+    }
+    const tmp = { ...item, x: round2(px), y: round2(py) };
+    clampFurnitureToRoom(tmp, room, sp);
+    px = tmp.x;
+    py = tmp.y;
+    if (!pushed) break;
+  }
+
+  if (!overlapsAny(px, py)) {
+    item.x = round2(px);
+    item.y = round2(py);
+    return item;
+  }
+
+  // If the previous position was valid, stay there rather than overlapping; otherwise allow moving out.
+  if (!overlapsAny(prevCopy.x, prevCopy.y)) {
+    item.x = prevCopy.x;
+    item.y = prevCopy.y;
+  }
+  return item;
+}
+
+export function resolveGroupFurnitureMove(entries, targetDx, targetDy, room, preset) {
+  if (!entries || !entries.length) return;
+  const sp = preset ? preset.soundproofing : null;
+  const bounds = getRoomInnerBounds(room, sp);
+  const eps = 0.004;
+
+  let minDx = -Infinity;
+  let maxDx = Infinity;
+  let minDy = -Infinity;
+  let maxDy = Infinity;
+
+  const footprints = entries.map((e) => {
+    const { bw, bd } = getFurnitureFootprint(e.item);
+    const halfW = bw / 2;
+    const halfD = bd / 2;
+    const scx = e.startX + e.item.w / 2;
+    const scy = e.startY + e.item.d / 2;
+    minDx = Math.max(minDx, bounds.minX + halfW - scx);
+    maxDx = Math.min(maxDx, bounds.maxX - halfW - scx);
+    minDy = Math.max(minDy, bounds.minY + halfD - scy);
+    maxDy = Math.min(maxDy, bounds.maxY - halfD - scy);
+    return { entry: e, halfW, halfD };
+  });
+
+  if (minDx > maxDx) {
+    minDx = maxDx = 0;
+  }
+  if (minDy > maxDy) {
+    minDy = maxDy = 0;
+  }
+
+  const dx = clamp(targetDx, minDx, maxDx);
+  const dy = clamp(targetDy, minDy, maxDy);
+  const prevDx = clamp(entries[0].item.x - entries[0].startX, minDx, maxDx);
+  const prevDy = clamp(entries[0].item.y - entries[0].startY, minDy, maxDy);
+
+  const groupIds = new Set(entries.map((e) => e.item.id));
+  const staticCols = (room.columns || []).map(makeColumnOBB);
+  const externalItems = ((preset && preset.furniture) || []).filter((other) => !groupIds.has(other.id));
+  const extBoxes = externalItems.map((other) => ({
+    item: other,
+    obb: makeItemOBB(other, other.x, other.y, true)
+  }));
+
+  const isDeltaClear = (testDx, testDy) => {
+    for (const fp of footprints) {
+      const obbFull = makeItemOBB(fp.entry.item, fp.entry.startX + testDx, fp.entry.startY + testDy, false);
+      for (const b of staticCols) {
+        if (obbOverlapMTV(obbFull, b, eps)) return false;
+      }
+      const obbCore = makeItemOBB(fp.entry.item, fp.entry.startX + testDx, fp.entry.startY + testDy, true);
+      for (const b of extBoxes) {
+        if (!doesFurnitureConflict(fp.entry.item, b.item)) continue;
+        if (obbOverlapMTV(obbCore, b.obb, eps)) return false;
+      }
+    }
+    return true;
+  };
+
+  let finalDx = prevDx;
+  let finalDy = prevDy;
+  if (isDeltaClear(dx, dy)) {
+    finalDx = dx;
+    finalDy = dy;
+  } else {
+    const slideXClear = isDeltaClear(dx, prevDy);
+    const slideYClear = isDeltaClear(prevDx, dy);
+    if (slideXClear && !slideYClear) {
+      finalDx = dx;
+      finalDy = prevDy;
+    } else if (slideYClear && !slideXClear) {
+      finalDx = prevDx;
+      finalDy = dy;
+    } else if (slideXClear && slideYClear) {
+      if (Math.abs(dx - prevDx) >= Math.abs(dy - prevDy)) {
+        finalDx = dx;
+        finalDy = prevDy;
+      } else {
+        finalDx = prevDx;
+        finalDy = dy;
+      }
+    }
+  }
+
+  for (const e of entries) {
+    e.item.x = round2(e.startX + finalDx);
+    e.item.y = round2(e.startY + finalDy);
+  }
+  const boundEps = 1e-6;
+  const anyLeftOut = footprints.some((fp) => fp.entry.item.x + fp.entry.item.w / 2 - fp.halfW < bounds.minX - boundEps);
+  const anyRightOut = footprints.some((fp) => fp.entry.item.x + fp.entry.item.w / 2 + fp.halfW > bounds.maxX + boundEps);
+  const anyTopOut = footprints.some((fp) => fp.entry.item.y + fp.entry.item.d / 2 - fp.halfD < bounds.minY - boundEps);
+  const anyBotOut = footprints.some((fp) => fp.entry.item.y + fp.entry.item.d / 2 + fp.halfD > bounds.maxY + boundEps);
+  if (anyLeftOut && !anyRightOut) for (const e of entries) e.item.x = round2(e.item.x + 0.01);
+  else if (anyRightOut && !anyLeftOut) for (const e of entries) e.item.x = round2(e.item.x - 0.01);
+  if (anyTopOut && !anyBotOut) for (const e of entries) e.item.y = round2(e.item.y + 0.01);
+  else if (anyBotOut && !anyTopOut) for (const e of entries) e.item.y = round2(e.item.y - 0.01);
 }
 
 export function getElectricalWorldPos(item, room, partition) {

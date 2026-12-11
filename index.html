@@ -41,8 +41,8 @@
       <span class="topbar-divider" aria-hidden="true"></span>
 
       <div class="stage-switcher" id="stage-switcher" role="group" aria-label="Workflow stage">
-        <button type="button" data-stage="design" class="active" title="Stage 1: Explore &amp; collect layout proposals"><span class="stage-num">1</span> Design</button>
-        <button type="button" data-stage="engineer" title="Stage 2: Plan electrical, acoustics &amp; contractor schedule"><span class="stage-num">2</span> Engineer</button>
+        <button type="button" data-stage="design" class="active" title="Stage 1: Explore &amp; collect layout proposals">Design</button>
+        <button type="button" data-stage="engineer" title="Stage 2: Plan electrical, acoustics &amp; contractor schedule">Engineer</button>
       </div>
     </div>
 
@@ -216,6 +216,7 @@
                 <button type="button" class="elec-btn" data-desk-arrange="welcome-reception" title="Welcome lounge + L-reception"><span>Welcome &amp; Intake</span></button>
                 <button type="button" class="elec-btn" data-desk-arrange="art-craft-island" title="1.4×1.4m island, 4 wide seats"><span>Art Studio</span></button>
                 <button type="button" class="elec-btn" data-desk-arrange="workshop-6" title="Long table, full chair pull-back"><span>Workshop (6)</span></button>
+                <button type="button" class="elec-btn" data-desk-arrange="peninsula-4" title="Wall-anchored 4-seat peninsula, wide top walkway" style="grid-column: 1 / -1;"><span>Peninsula (4)</span></button>
               </div>
               <label id="desk-laptops-wrap" class="checkbox-inline" style="margin-top:8px;">
                 <input id="toggle-desk-laptops" type="checkbox" checked />
@@ -242,7 +243,6 @@
                 <button type="button" class="elec-btn" data-counseling-seating="equal-triad" title="No sofa, equal hierarchy"><span>Equal Triad</span></button>
                 <button type="button" class="elec-btn" data-counseling-seating="group-circle-5" title="Circular peer/support group"><span>Group Circle (6)</span></button>
                 <button type="button" class="elec-btn" data-counseling-seating="alcove-refuge" title="Sheltered sofa + window gaze"><span>Alcove Refuge</span></button>
-                <button type="button" class="elec-btn" data-counseling-seating="creative-play-lounge" style="grid-column: 1 / -1;" title="Perimeter seats, open center"><span>Open Rug</span></button>
               </div>
             </div>
           </details>
@@ -594,21 +594,17 @@
             3D WebGL preview could not load (Three.js CDN unavailable offline). 2D Contractor Plan, Wall Elevations, and Schedule remain 100% functional.
           </div>
           <div class="cam-dock no-print" id="cam-presets" role="group" aria-label="3D camera views">
-            <button type="button" data-cam="overview" class="active">Overview</button>
-            <button type="button" data-cam="door">From Door</button>
-            <button type="button" data-cam="counseling">Counseling</button>
-            <button type="button" data-cam="workspace">Workspace</button>
-            <button type="button" data-cam="top">Top</button>
-            <span class="cam-dock-divider" aria-hidden="true"></span>
             <button type="button" id="btn-walkthrough" class="cam-walk-btn" aria-pressed="false" title="Play eye-level walkthrough through the room">
               <svg class="icon-play" width="11" height="11" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M2.5 1.75 10.25 6 2.5 10.25Z" /></svg>
               <svg class="icon-stop" width="10" height="10" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><rect x="2" y="2" width="8" height="8" rx="1.2" /></svg>
               <span class="walk-label">Walk</span>
             </button>
-            <button type="button" id="btn-scale-human" class="cam-walk-btn" aria-pressed="false" title="Show a 1.70 m person for scale">
-              <svg width="11" height="12" viewBox="0 0 12 14" fill="currentColor" aria-hidden="true"><circle cx="6" cy="2.2" r="1.9" /><path d="M3.2 5.2h5.6l-.7 4.3H7.3L7 14H5l-.3-4.5h-.8z" /></svg>
-              <span class="walk-label">Person</span>
-            </button>
+            <span class="cam-dock-divider" aria-hidden="true"></span>
+            <button type="button" data-cam="overview" class="active">Overview</button>
+            <button type="button" data-cam="door">From Door</button>
+            <button type="button" data-cam="counseling">Counseling</button>
+            <button type="button" data-cam="workspace">Workspace</button>
+            <button type="button" data-cam="top">Top</button>
           </div>
         </div>
       </section>

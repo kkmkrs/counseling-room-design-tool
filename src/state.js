@@ -33,6 +33,7 @@ export const state = {
   },
   placementType: null,
   selected: null, // { kind: 'furniture' | 'electrical', id: string }
+  selectedIds: [], // furniture IDs currently included in multi-selection
   drag: null,
   viewer3d: null,
   snapshots: [],

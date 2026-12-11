@@ -136,6 +136,7 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
   let windowGlassMatRef = null;
   let wallMatRef = null;
   let liningMatRef = null;
+  let ceilingMatRef = null;
   let partWallMatRef = null;
   let floorLampItems = [];
   let mirrorBounceItems = [];
@@ -761,6 +762,7 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
         windowBackdropMatRef = res.windowBackdropMatRef;
         wallMatRef = res.wallMatRef;
         liningMatRef = res.liningMatRef;
+        ceilingMatRef = res.ceilingMatRef;
         entryDoorPivot = res.entryDoorPivot;
         entryDoorAngle = ENTRY_DOOR_REST;
         entryDoorTarget = ENTRY_DOOR_REST;
@@ -793,6 +795,7 @@ export function createViewer3D(THREE, OrbitControls, container, { onSelect, onCa
       const col = hex || '#E8E2D5';
       if (wallMatRef) wallMatRef.color.set(col);
       if (liningMatRef) liningMatRef.color.set(col);
+      if (ceilingMatRef) ceilingMatRef.color.set(col);
       if (partWallMatRef) partWallMatRef.color.set(col);
     },
     updateFurnitureTransform,

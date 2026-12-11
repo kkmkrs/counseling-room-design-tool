@@ -36,7 +36,7 @@ export function rebuildRoom(THREE, ctx) {
   roomGroup.add(floor);
 
   const ceilingMat = new THREE.MeshStandardMaterial({
-    color: '#f4f1ea',
+    color: finishes.wallColor || '#E8E2D5',
     roughness: 0.92,
     side: THREE.FrontSide,
     shadowSide: THREE.DoubleSide
@@ -159,9 +159,11 @@ export function rebuildRoom(THREE, ctx) {
 
   const liningMat = new THREE.MeshStandardMaterial({ color: finishes.wallColor || '#E8E2D5', roughness: 0.92 });
   const liningTrimMat = new THREE.MeshStandardMaterial({ color: '#3b6e64', roughness: 0.6 });
+  const liningT = 0.075;
+  const liningOff = liningT / 2;
   if (spWalls.includes('top')) {
-    roomGroup.add(buildBox(THREE, L - 0.04, H - 0.02, 0.055, liningMat, L / 2, H / 2, 0.028));
-    roomGroup.add(buildBox(THREE, L - 0.04, 0.02, 0.06, liningTrimMat, L / 2, H - 0.02, 0.03));
+    roomGroup.add(buildBox(THREE, L - 0.04, H - 0.02, liningT, liningMat, L / 2, H / 2, liningOff));
+    roomGroup.add(buildBox(THREE, L - 0.04, 0.02, liningT + 0.005, liningTrimMat, L / 2, H - 0.02, liningOff + 0.002));
   }
   if (spWalls.includes('bottom')) {
     const bottomBeam = (room.beams || []).find((b) => b.id === 'beam-bottom');
@@ -169,16 +171,20 @@ export function rebuildRoom(THREE, ctx) {
     for (const [sx1, sx2] of getBottomWallSpans(room)) {
       const spanLen = sx2 - sx1 - 0.02;
       if (spanLen > 0.1) {
-        roomGroup.add(buildBox(THREE, spanLen, H - drop, 0.055, liningMat, sx1 + (sx2 - sx1) / 2, (H - drop) / 2, W - 0.028));
+        roomGroup.add(buildBox(THREE, spanLen, H - drop, liningT, liningMat, sx1 + (sx2 - sx1) / 2, (H - drop) / 2, W - liningOff));
       }
     }
   }
   if (spWalls.includes('left')) {
     if (d.offsetFromTop > 0.05) {
-      roomGroup.add(buildBox(THREE, 0.055, H - 0.02, d.offsetFromTop - 0.02, liningMat, 0.028, H / 2, d.offsetFromTop / 2));
+      roomGroup.add(buildBox(THREE, liningT, H - 0.02, d.offsetFromTop - 0.02, liningMat, liningOff, H / 2, d.offsetFromTop / 2));
     }
     if (remDoor > 0.05) {
-      roomGroup.add(buildBox(THREE, 0.055, H - 0.02, remDoor - 0.02, liningMat, 0.028, H / 2, d.offsetFromTop + d.width + remDoor / 2));
+      roomGroup.add(buildBox(THREE, liningT, H - 0.02, remDoor - 0.02, liningMat, liningOff, H / 2, d.offsetFromTop + d.width + remDoor / 2));
+    }
+    const overDoorH = H - d.height;
+    if (overDoorH > 0.05) {
+      roomGroup.add(buildBox(THREE, liningT, overDoorH - 0.01, d.width, liningMat, liningOff, d.height + overDoorH / 2, d.offsetFromTop + d.width / 2));
     }
   }
 
@@ -217,6 +223,7 @@ export function rebuildRoom(THREE, ctx) {
     windowBackdropMatRef: windowBackdropMat,
     wallMatRef: wallMat,
     liningMatRef: liningMat,
+    ceilingMatRef: ceilingMat,
     entryDoorPivot: doorPivot
   };
 }

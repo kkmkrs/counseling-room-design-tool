@@ -1,7 +1,7 @@
 // Smart placement for newly added furniture: wall pieces snap to an open stretch of wall,
 // floor pieces go to the nearest free spot so repeated clicks never stack items.
 import { round2 } from './utils.js';
-import { getFurnitureFootprint, getColumnFaceY } from './geometry.js';
+import { getFurnitureFootprint, getColumnFaceY, SOUNDPROOF_THICKNESS } from './geometry.js';
 
 // Items that belong against a wall (rot 0 = top wall, rot 180 = bottom wall).
 export const WALL_MOUNTED_TYPES = new Set(['acoustic-panel', 'bookshelf', 'wardrobe', 'credenza']);
@@ -31,10 +31,20 @@ function conflictsWith(newItem, other) {
   return true;
 }
 
-function staticObstacles(room, partition) {
+function staticObstacles(room, partition, soundproofing) {
   const rects = [];
   for (const c of room.columns || []) {
     rects.push({ x0: c.x, x1: c.x + c.w, y0: c.y, y1: c.y + c.d });
+  }
+  const spWalls = (soundproofing && Array.isArray(soundproofing.walls)) ? soundproofing.walls : [];
+  if (spWalls.includes('left')) {
+    rects.push({ x0: 0, x1: SOUNDPROOF_THICKNESS, y0: 0, y1: room.width });
+  }
+  if (spWalls.includes('top')) {
+    rects.push({ x0: 0, x1: room.length, y0: 0, y1: SOUNDPROOF_THICKNESS });
+  }
+  if (spWalls.includes('bottom')) {
+    rects.push({ x0: 0, x1: room.length, y0: room.width - SOUNDPROOF_THICKNESS, y1: room.width });
   }
   const door = room.door;
   if (door && door.wall === 'left') {
@@ -57,8 +67,12 @@ function isFree(candidate, newItem, existing, fixed, gap) {
   return true;
 }
 
-function placeOnWall(item, room, existing, fixed, prefX) {
+function placeOnWall(item, room, existing, fixed, prefX, soundproofing) {
   const L = room.length;
+  const spWalls = (soundproofing && Array.isArray(soundproofing.walls)) ? soundproofing.walls : [];
+  const topSp = spWalls.includes('top') ? SOUNDPROOF_THICKNESS : 0;
+  const botSp = spWalls.includes('bottom') ? SOUNDPROOF_THICKNESS : 0;
+  const leftSp = spWalls.includes('left') ? SOUNDPROOF_THICKNESS : 0;
   const isPanel = item.type === 'acoustic-panel';
   const inset = isPanel ? 0 : 0.02;
   const gap = isPanel ? 0.1 : 0.04;
@@ -70,11 +84,11 @@ function placeOnWall(item, room, existing, fixed, prefX) {
     const d = Math.abs(x + item.w / 2 - prefX) + (rot ? 0.6 : 0); // slight preference for the straight top wall
     if (d < bestD) { bestD = d; best = cand; }
   };
-  for (let x = 0.05; x <= L - item.w - 0.05; x += 0.05) {
-    consider(x, inset, 0);
+  for (let x = Math.max(0.05, leftSp + 0.02); x <= L - item.w - 0.05; x += 0.05) {
+    consider(x, topSp + inset, 0);
     // Bottom (stepped) wall: sit against the nearest wall face across the item's span.
     const face = Math.min(getColumnFaceY(room, x), getColumnFaceY(room, x + item.w / 2), getColumnFaceY(room, x + item.w));
-    consider(x, face - item.d - inset, 180);
+    consider(x, Math.min(face, room.width - botSp) - item.d - inset, 180);
   }
   return best;
 }
@@ -105,14 +119,14 @@ function placeOnFloor(item, room, existing, fixed, prefX, prefY) {
  */
 export function findPlacement(item, room, preset) {
   const existing = (preset.furniture || []).map(rectOf);
-  const fixed = staticObstacles(room, preset.partition);
+  const fixed = staticObstacles(room, preset.partition, preset.soundproofing);
   const part = preset.partition;
   const hasSplit = part && part.type && part.type !== 'none' && Number.isFinite(part.x);
   const prefX = hasSplit ? part.x / 2 : room.length * 0.45;
   const prefY = room.width / 2;
 
   const spot = WALL_MOUNTED_TYPES.has(item.type)
-    ? placeOnWall(item, room, existing, fixed, prefX)
+    ? placeOnWall(item, room, existing, fixed, prefX, preset.soundproofing)
     : placeOnFloor(item, room, existing, fixed, prefX, prefY);
   if (spot) return { x: spot.x, y: spot.y, rot: spot.rot || 0 };
 
