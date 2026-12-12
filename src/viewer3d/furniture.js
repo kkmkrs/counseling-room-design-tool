@@ -1,4 +1,4 @@
-import { getSurfaceLampOffset } from '../geometry.js';
+import { getSurfaceLampOffset, getCurtainPanelSpans } from '../geometry.js';
 import { LOW_POWER } from './perf.js';
 import { buildBox, makeRoundedRectShape, makeArcShellShape } from './textures.js';
 
@@ -34,11 +34,46 @@ export function buildFurnitureMesh(THREE, item, sharedMats, Reflector) {
     rug.castShadow = false;
     group.add(rug);
   } else if (item.type === 'desk') {
-    group.add(buildBox(THREE, w, 0.04, d, mainMat, 0, h - 0.02, 0));
-    const legH = h - 0.04;
-    for (const sx of [-w / 2 + 0.05, w / 2 - 0.05]) {
-      for (const sz of [-d / 2 + 0.05, d / 2 - 0.05]) {
-        group.add(buildBox(THREE, 0.04, legH, 0.04, darkMetal, sx, legH / 2, sz));
+    const topT = 0.04;
+    const legH = Math.max(0.08, h - topT);
+    if (item.variant === 'rounded-pedestal') {
+      const cornerR = Math.max(0.03, Math.min(w * 0.24, d * 0.36, 0.20));
+      const topGeo = new THREE.ExtrudeGeometry(makeRoundedRectShape(THREE, w, d, cornerR), {
+        depth: topT,
+        bevelEnabled: false,
+        curveSegments: 16
+      });
+      const topMesh = new THREE.Mesh(topGeo, mainMat);
+      topMesh.rotation.x = -Math.PI / 2;
+      topMesh.position.set(0, h - topT, 0);
+      topMesh.castShadow = true;
+      topMesh.receiveShadow = true;
+      group.add(topMesh);
+
+      const pedScaleX = w > d * 1.25 ? Math.min(1.65, (w / d) * 0.78) : 1;
+      const pedScaleZ = d > w * 1.25 ? Math.min(1.65, (d / w) * 0.78) : 1;
+      const pedR = Math.max(0.06, Math.min(Math.min(w, d) * 0.21, (w * 0.34) / pedScaleX, (d * 0.34) / pedScaleZ));
+      const baseH = Math.min(0.026, legH * 0.25);
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(pedR * 1.32, pedR * 1.38, baseH, 32), mainMat);
+      base.scale.set(pedScaleX, 1, pedScaleZ);
+      base.position.set(0, baseH / 2, 0);
+      base.castShadow = true;
+      base.receiveShadow = true;
+      group.add(base);
+
+      const colH = Math.max(0.05, legH - baseH);
+      const column = new THREE.Mesh(new THREE.CylinderGeometry(pedR * 0.94, pedR, colH, 32), mainMat);
+      column.scale.set(pedScaleX, 1, pedScaleZ);
+      column.position.set(0, baseH + colH / 2, 0);
+      column.castShadow = true;
+      column.receiveShadow = true;
+      group.add(column);
+    } else {
+      group.add(buildBox(THREE, w, topT, d, mainMat, 0, h - topT / 2, 0));
+      for (const sx of [-w / 2 + 0.05, w / 2 - 0.05]) {
+        for (const sz of [-d / 2 + 0.05, d / 2 - 0.05]) {
+          group.add(buildBox(THREE, 0.04, legH, 0.04, darkMetal, sx, legH / 2, sz));
+        }
       }
     }
     if (item.showLaptop !== false) {
@@ -48,11 +83,194 @@ export function buildFurnitureMesh(THREE, item, sharedMats, Reflector) {
       group.add(screen);
     }
   } else if (item.type === 'sofa') {
-    group.add(buildBox(THREE, w, 0.16, d, mainMat, 0, 0.14, 0));
-    group.add(buildBox(THREE, w - 0.16, 0.14, d - 0.16, mainMat, 0, 0.28, 0.06));
-    group.add(buildBox(THREE, w, h - 0.18, 0.16, mainMat, 0, 0.18 + (h - 0.18) / 2, -d / 2 + 0.08));
-    group.add(buildBox(THREE, 0.14, 0.45, d, mainMat, -w / 2 + 0.07, 0.34, 0));
-    group.add(buildBox(THREE, 0.14, 0.45, d, mainMat, w / 2 - 0.07, 0.34, 0));
+    if (item.variant === 'rounded') {
+      const rxOuter = Math.max(0.32, w * 0.49);
+      const rzOuter = Math.max(0.22, d * 0.465);
+      const thick = Math.min(0.18, d * 0.22);
+      const halfT = thick / 2;
+      const rxMid = Math.max(0.24, rxOuter - halfT);
+      const rzMid = Math.max(0.16, rzOuter - halfT);
+      const zOff = d * 0.02;
+      const maxAng = (82 * Math.PI) / 180;
+      const seatH = Math.min(0.41, h * 0.50);
+      const armTipH = Math.max(seatH + 0.08, h * 0.70);
+
+      const arcSteps = 44;
+      const ringSize = 13;
+      const positions = [];
+      const indices = [];
+
+      const spinePoint = (t) => {
+        const sx = rxMid * Math.sin(t);
+        const sz = zOff - rzMid * Math.cos(t);
+        const rawNx = rzMid * Math.sin(t);
+        const rawNz = -rxMid * Math.cos(t);
+        const nLen = Math.hypot(rawNx, rawNz) || 1;
+        const u = Math.abs(t) / maxAng;
+        const topY = Math.max(seatH + 0.08, h * (1 - 0.30 * Math.pow(u, 1.8)));
+        return { sx, sz, nx: rawNx / nLen, nz: rawNz / nLen, topY };
+      };
+
+      for (let i = 0; i <= arcSteps; i++) {
+        const t = -maxAng + (2 * maxAng * i) / arcSteps;
+        const { sx, sz, nx, nz, topY } = spinePoint(t);
+        const crownY = Math.max(halfT + 0.02, topY - halfT);
+        positions.push(sx - nx * halfT, 0, sz - nz * halfT);
+        for (let k = 0; k <= 10; k++) {
+          const ang = Math.PI * (1 - k / 10);
+          const off = halfT * Math.cos(ang);
+          const py = crownY + halfT * Math.sin(ang);
+          positions.push(sx + nx * off, py, sz + nz * off);
+        }
+        positions.push(sx + nx * halfT, 0, sz + nz * halfT);
+      }
+
+      for (let i = 0; i < arcSteps; i++) {
+        const r0 = i * ringSize;
+        const r1 = (i + 1) * ringSize;
+        for (let j = 0; j < ringSize - 1; j++) {
+          const a = r0 + j;
+          const b = r1 + j;
+          const c = r1 + j + 1;
+          const dIdx = r0 + j + 1;
+          indices.push(a, b, c, a, c, dIdx);
+        }
+      }
+
+      const wrapGeo = new THREE.BufferGeometry();
+      wrapGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      wrapGeo.setIndex(indices);
+      wrapGeo.computeVertexNormals();
+      const wrap = new THREE.Mesh(wrapGeo, mainMat);
+      wrap.castShadow = true;
+      wrap.receiveShadow = true;
+      group.add(wrap);
+
+      const tipCrownY = Math.max(halfT + 0.02, armTipH - halfT);
+      for (const endT of [-maxAng, maxAng]) {
+        const { sx, sz } = spinePoint(endT);
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(halfT, halfT, tipCrownY, 18), mainMat);
+        post.position.set(sx, tipCrownY / 2, sz);
+        post.castShadow = true;
+        post.receiveShadow = true;
+        group.add(post);
+
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(halfT, 16, 12), mainMat);
+        cap.position.set(sx, tipCrownY, sz);
+        cap.castShadow = true;
+        cap.receiveShadow = true;
+        group.add(cap);
+      }
+
+      const rxInner = Math.max(0.22, rxOuter - thick);
+      const rzInner = Math.max(0.14, rzOuter - thick);
+      const seatW = rxInner * 1.98;
+      const ribCount = Math.max(4, Math.min(8, Math.round(seatW / 0.21)));
+      const ribW = seatW / ribCount;
+      const ribB = 0.020;
+      for (let i = 0; i < ribCount; i++) {
+        const rx = -seatW / 2 + (i + 0.5) * ribW;
+        const nx = Math.min(0.95, Math.abs(rx) / rxInner);
+        const zBack = zOff - rzInner * Math.sqrt(Math.max(0, 1 - nx * nx)) - 0.045;
+        const zFront = d * 0.44 - 0.08 * (nx * nx);
+        const ribD = Math.max(0.24, zFront - zBack);
+        const ribZ = (zBack + zFront) / 2;
+        const rGeo = new THREE.ExtrudeGeometry(
+          makeRoundedRectShape(THREE, Math.max(0.08, ribW - 0.020), Math.max(0.16, ribD - 0.020), 0.035),
+          { depth: Math.max(0.10, seatH - ribB * 2), bevelEnabled: true, bevelThickness: ribB, bevelSize: 0.009, bevelSegments: 3 }
+        );
+        const rib = new THREE.Mesh(rGeo, mainMat);
+        rib.rotation.x = -Math.PI / 2;
+        rib.position.set(rx, ribB, ribZ);
+        rib.castShadow = true;
+        rib.receiveShadow = true;
+        group.add(rib);
+      }
+    } else if (item.variant === 'armless') {
+      const legH = 0.11;
+      const legXs = w >= 1.65 ? [-w * 0.41, 0, w * 0.41] : [-w * 0.39, w * 0.39];
+      for (const lx of legXs) {
+        for (const lz of [-d * 0.34, d * 0.34]) {
+          const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.014, legH, 12), oakMat);
+          foot.position.set(lx, legH / 2, lz);
+          foot.castShadow = true;
+          foot.receiveShadow = true;
+          group.add(foot);
+        }
+      }
+
+      const deckB = 0.018;
+      const deckSpan = 0.12;
+      const deckGeo = new THREE.ExtrudeGeometry(
+        makeRoundedRectShape(THREE, Math.max(0.3, w - 0.044), Math.max(0.3, d - 0.044), 0.055),
+        { depth: Math.max(0.05, deckSpan - deckB * 2), bevelEnabled: true, bevelThickness: deckB, bevelSize: 0.018, bevelSegments: 3 }
+      );
+      const deck = new THREE.Mesh(deckGeo, mainMat);
+      deck.rotation.x = -Math.PI / 2;
+      deck.position.set(0, legH + deckB, 0);
+      deck.castShadow = true;
+      deck.receiveShadow = true;
+      group.add(deck);
+
+      const backThick = Math.min(0.15, d * 0.19);
+      const backB = 0.022;
+      const backStartY = legH + deckSpan - 0.02;
+      const backDepth = Math.max(0.24, h - backStartY - backB * 2);
+      const backGeo = new THREE.ExtrudeGeometry(
+        makeRoundedRectShape(THREE, Math.max(0.3, w - 0.05), Math.max(0.08, backThick - 0.03), 0.045),
+        { depth: backDepth, bevelEnabled: true, bevelThickness: backB, bevelSize: 0.02, bevelSegments: 3 }
+      );
+      const backMesh = new THREE.Mesh(backGeo, mainMat);
+      backMesh.rotation.x = -Math.PI / 2;
+      backMesh.position.set(0, backStartY + backB, -d / 2 + backThick / 2 + 0.01);
+      backMesh.castShadow = true;
+      backMesh.receiveShadow = true;
+      group.add(backMesh);
+
+      const innerW = Math.max(0.3, w - 0.05);
+      const innerD = Math.max(0.28, d - backThick - 0.03);
+      const cushCount = w >= 1.25 ? 2 : 1;
+      const cushGap = cushCount === 2 ? 0.014 : 0;
+      const cushW = (innerW - cushGap) / cushCount;
+      const cushB = 0.028;
+      const seatTop = Math.min(0.43, legH + deckSpan + 0.185);
+      const cushSpan = Math.max(0.11, seatTop - (legH + deckSpan - 0.01));
+      const seatZ = (backThick - 0.015) / 2;
+
+      for (let i = 0; i < cushCount; i++) {
+        const cx = cushCount === 1 ? 0 : (i === 0 ? -(cushW / 2 + cushGap / 2) : (cushW / 2 + cushGap / 2));
+        const sGeo = new THREE.ExtrudeGeometry(
+          makeRoundedRectShape(THREE, Math.max(0.18, cushW - 0.036), Math.max(0.20, innerD - 0.036), 0.055),
+          { depth: Math.max(0.04, cushSpan - cushB * 2), bevelEnabled: true, bevelThickness: cushB, bevelSize: 0.018, bevelSegments: 3 }
+        );
+        const sMesh = new THREE.Mesh(sGeo, mainMat);
+        sMesh.rotation.x = -Math.PI / 2;
+        sMesh.position.set(cx, legH + deckSpan - 0.01 + cushB, seatZ);
+        sMesh.castShadow = true;
+        sMesh.receiveShadow = true;
+        group.add(sMesh);
+
+        const pilH = Math.max(0.20, h - seatTop - 0.02);
+        const pilD = Math.min(0.14, d * 0.17);
+        const pilB = 0.024;
+        const pGeo = new THREE.ExtrudeGeometry(
+          makeRoundedRectShape(THREE, Math.max(0.18, cushW - 0.045), Math.max(0.18, pilH - 0.04), 0.06),
+          { depth: Math.max(0.04, pilD - pilB * 2), bevelEnabled: true, bevelThickness: pilB, bevelSize: 0.018, bevelSegments: 3 }
+        );
+        const pMesh = new THREE.Mesh(pGeo, mainMat);
+        pMesh.position.set(cx, seatTop + pilH / 2 - 0.01, -d / 2 + backThick + pilD * 0.42);
+        pMesh.rotation.x = -0.13;
+        pMesh.castShadow = true;
+        pMesh.receiveShadow = true;
+        group.add(pMesh);
+      }
+    } else {
+      group.add(buildBox(THREE, w, 0.16, d, mainMat, 0, 0.14, 0));
+      group.add(buildBox(THREE, w - 0.16, 0.14, d - 0.16, mainMat, 0, 0.28, 0.06));
+      group.add(buildBox(THREE, w, h - 0.18, 0.16, mainMat, 0, 0.18 + (h - 0.18) / 2, -d / 2 + 0.08));
+      group.add(buildBox(THREE, 0.14, 0.45, d, mainMat, -w / 2 + 0.07, 0.34, 0));
+      group.add(buildBox(THREE, 0.14, 0.45, d, mainMat, w / 2 - 0.07, 0.34, 0));
+    }
   } else if (item.type === 'armchair' || item.type === 'guest-chair') {
     group.add(buildBox(THREE, w - 0.08, 0.18, d - 0.06, mainMat, 0, 0.32, 0.02));
     group.add(buildBox(THREE, w - 0.08, h - 0.3, 0.13, mainMat, 0, 0.3 + (h - 0.3) / 2, -d / 2 + 0.07));
@@ -292,67 +510,128 @@ export function buildFurnitureMesh(THREE, item, sharedMats, Reflector) {
     group.add(buildBox(THREE, 0.48, 0.04, 0.05, darkMetal, 0, 0.04, 0));
     group.add(buildBox(THREE, 0.05, 0.04, 0.48, darkMetal, 0, 0.04, 0));
   } else if (item.type === 'coffee-table') {
-    const r = Math.min(w, d) / 2;
-    const top = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.035, 28), mainMat);
-    top.position.set(0, h - 0.02, 0);
-    top.castShadow = true;
-    top.receiveShadow = true;
-    group.add(top);
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, h - 0.035, 16), darkMetal);
-    stem.position.set(0, (h - 0.035) / 2, 0);
-    group.add(stem);
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.55, r * 0.55, 0.025, 24), darkMetal);
-    base.position.set(0, 0.012, 0);
-    group.add(base);
+    const topT = 0.035;
+    const legH = Math.max(0.06, h - topT);
+    if (item.variant === 'rect') {
+      group.add(buildBox(THREE, w, topT, d, mainMat, 0, h - topT / 2, 0));
+      const insetX = Math.min(0.055, w * 0.2);
+      const insetZ = Math.min(0.055, d * 0.2);
+      for (const sx of [-w / 2 + insetX, w / 2 - insetX]) {
+        for (const sz of [-d / 2 + insetZ, d / 2 - insetZ]) {
+          group.add(buildBox(THREE, 0.034, legH, 0.034, darkMetal, sx, legH / 2, sz));
+        }
+      }
+    } else if (item.variant === 'oval') {
+      const top = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, topT, 40), mainMat);
+      top.scale.set(w, 1, d);
+      top.position.set(0, h - topT / 2, 0);
+      top.castShadow = true;
+      top.receiveShadow = true;
+      group.add(top);
+
+      const stemScaleX = w > d ? Math.min(1.5, (w / d) * 0.75) : 1;
+      const stemScaleZ = d > w ? Math.min(1.5, (d / w) * 0.75) : 1;
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.055, legH, 20), darkMetal);
+      stem.scale.set(stemScaleX, 1, stemScaleZ);
+      stem.position.set(0, legH / 2, 0);
+      stem.castShadow = true;
+      stem.receiveShadow = true;
+      group.add(stem);
+
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.025, 32), darkMetal);
+      base.scale.set(w * 0.55, 1, d * 0.55);
+      base.position.set(0, 0.012, 0);
+      base.castShadow = true;
+      base.receiveShadow = true;
+      group.add(base);
+    } else {
+      const r = Math.min(w, d) / 2;
+      const top = new THREE.Mesh(new THREE.CylinderGeometry(r, r, topT, 28), mainMat);
+      top.position.set(0, h - topT / 2, 0);
+      top.castShadow = true;
+      top.receiveShadow = true;
+      group.add(top);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, legH, 16), darkMetal);
+      stem.position.set(0, legH / 2, 0);
+      stem.castShadow = true;
+      stem.receiveShadow = true;
+      group.add(stem);
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.55, r * 0.55, 0.025, 24), darkMetal);
+      base.position.set(0, 0.012, 0);
+      base.castShadow = true;
+      base.receiveShadow = true;
+      group.add(base);
+    }
   } else if (item.type === 'bookshelf') {
+    const isOpen = item.variant === 'open';
     const shelfOakMat = mainMat;
     const backMat = new THREE.MeshStandardMaterial({ color: '#ebe5da', roughness: 0.9 });
     const doorMat = new THREE.MeshStandardMaterial({ color: '#dcd5c9', roughness: 0.78 });
     const pullMat = new THREE.MeshStandardMaterial({ color: '#8f6b47', roughness: 0.45, metalness: 0.35 });
     const basketMat = new THREE.MeshStandardMaterial({ color: '#cdbba3', roughness: 0.9 });
+    const postT = 0.028;
     const innerW = Math.max(0.24, w - 0.056);
     const bodyBase = 0.08;
     const cabTop = Math.min(0.80, h * 0.42);
     const sideT = 0.026;
-
-    for (const sx of [-w / 2 + 0.05, w / 2 - 0.05]) {
-      for (const sz of [-d / 2 + 0.05, d / 2 - 0.05]) {
-        const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.011, bodyBase, 10), shelfOakMat);
-        foot.position.set(sx, bodyBase / 2, sz);
-        foot.castShadow = true;
-        foot.receiveShadow = true;
-        group.add(foot);
-      }
-    }
-
-    const boxH = h - bodyBase;
-    group.add(buildBox(THREE, sideT, boxH, d, shelfOakMat, -w / 2 + sideT / 2, bodyBase + boxH / 2, 0));
-    group.add(buildBox(THREE, sideT, boxH, d, shelfOakMat, w / 2 - sideT / 2, bodyBase + boxH / 2, 0));
-    group.add(buildBox(THREE, innerW, boxH - 0.02, 0.016, backMat, 0, bodyBase + boxH / 2, -d / 2 + 0.014));
-    group.add(buildBox(THREE, w, 0.026, d, shelfOakMat, 0, bodyBase + 0.013, 0));
-    group.add(buildBox(THREE, w, 0.026, d, shelfOakMat, 0, h - 0.013, 0));
-    group.add(buildBox(THREE, innerW, 0.026, d - 0.01, shelfOakMat, 0, cabTop, 0.002));
-
-    const doorH = Math.max(0.2, cabTop - bodyBase - 0.03);
-    const doorY = bodyBase + 0.024 + doorH / 2;
-    if (w < 0.65) {
-      group.add(buildBox(THREE, innerW - 0.008, doorH, 0.018, doorMat, 0, doorY, d / 2 - 0.012));
-      group.add(buildBox(THREE, 0.012, Math.min(0.12, doorH * 0.35), 0.016, pullMat, innerW * 0.36, doorY + doorH * 0.14, d / 2 - 0.002));
-    } else {
-      const leafW = innerW / 2 - 0.005;
-      for (const side of [-1, 1]) {
-        group.add(buildBox(THREE, leafW, doorH, 0.018, doorMat, side * (leafW / 2 + 0.0025), doorY, d / 2 - 0.012));
-        group.add(buildBox(THREE, 0.012, Math.min(0.12, doorH * 0.35), 0.016, pullMat, side * 0.032, doorY + doorH * 0.14, d / 2 - 0.002));
-      }
-    }
-
-    const shelfYs = [cabTop];
     const openSpan = h - 0.026 - cabTop;
     const bays = 3;
-    for (let b = 1; b < bays; b++) {
-      const sy = cabTop + (b / bays) * openSpan;
-      shelfYs.push(sy);
-      group.add(buildBox(THREE, innerW, 0.022, d - 0.014, shelfOakMat, 0, sy, 0.002));
+    const shelfYs = [cabTop];
+
+    if (isOpen) {
+      for (const sx of [-w / 2 + postT / 2, w / 2 - postT / 2]) {
+        for (const sz of [-d / 2 + postT / 2, d / 2 - postT / 2]) {
+          group.add(buildBox(THREE, postT, h, postT, shelfOakMat, sx, h / 2, sz));
+        }
+      }
+      group.add(buildBox(THREE, w, 0.026, d, shelfOakMat, 0, bodyBase + 0.013, 0));
+      if (cabTop - bodyBase >= 0.36) {
+        group.add(buildBox(THREE, w, 0.024, d, shelfOakMat, 0, (bodyBase + cabTop) / 2, 0));
+      }
+      group.add(buildBox(THREE, w, 0.026, d, shelfOakMat, 0, cabTop, 0));
+      group.add(buildBox(THREE, w, 0.026, d, shelfOakMat, 0, h - 0.013, 0));
+      for (let b = 1; b < bays; b++) {
+        const sy = cabTop + (b / bays) * openSpan;
+        shelfYs.push(sy);
+        group.add(buildBox(THREE, w, 0.022, d, shelfOakMat, 0, sy, 0));
+      }
+    } else {
+      for (const sx of [-w / 2 + 0.05, w / 2 - 0.05]) {
+        for (const sz of [-d / 2 + 0.05, d / 2 - 0.05]) {
+          const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.011, bodyBase, 10), shelfOakMat);
+          foot.position.set(sx, bodyBase / 2, sz);
+          foot.castShadow = true;
+          foot.receiveShadow = true;
+          group.add(foot);
+        }
+      }
+
+      const boxH = h - bodyBase;
+      group.add(buildBox(THREE, sideT, boxH, d, shelfOakMat, -w / 2 + sideT / 2, bodyBase + boxH / 2, 0));
+      group.add(buildBox(THREE, sideT, boxH, d, shelfOakMat, w / 2 - sideT / 2, bodyBase + boxH / 2, 0));
+      group.add(buildBox(THREE, innerW, boxH - 0.02, 0.016, backMat, 0, bodyBase + boxH / 2, -d / 2 + 0.014));
+      group.add(buildBox(THREE, w, 0.026, d, shelfOakMat, 0, bodyBase + 0.013, 0));
+      group.add(buildBox(THREE, w, 0.026, d, shelfOakMat, 0, h - 0.013, 0));
+      group.add(buildBox(THREE, innerW, 0.026, d - 0.01, shelfOakMat, 0, cabTop, 0.002));
+
+      const doorH = Math.max(0.2, cabTop - bodyBase - 0.03);
+      const doorY = bodyBase + 0.024 + doorH / 2;
+      if (w < 0.65) {
+        group.add(buildBox(THREE, innerW - 0.008, doorH, 0.018, doorMat, 0, doorY, d / 2 - 0.012));
+        group.add(buildBox(THREE, 0.012, Math.min(0.12, doorH * 0.35), 0.016, pullMat, innerW * 0.36, doorY + doorH * 0.14, d / 2 - 0.002));
+      } else {
+        const leafW = innerW / 2 - 0.005;
+        for (const side of [-1, 1]) {
+          group.add(buildBox(THREE, leafW, doorH, 0.018, doorMat, side * (leafW / 2 + 0.0025), doorY, d / 2 - 0.012));
+          group.add(buildBox(THREE, 0.012, Math.min(0.12, doorH * 0.35), 0.016, pullMat, side * 0.032, doorY + doorH * 0.14, d / 2 - 0.002));
+        }
+      }
+
+      for (let b = 1; b < bays; b++) {
+        const sy = cabTop + (b / bays) * openSpan;
+        shelfYs.push(sy);
+        group.add(buildBox(THREE, innerW, 0.022, d - 0.014, shelfOakMat, 0, sy, 0.002));
+      }
     }
 
     const bookColors = ['#6e7f74', '#b58068', '#d8cfc2', '#5f6c75', '#c49a6c'];
@@ -518,6 +797,86 @@ export function buildFurnitureMesh(THREE, item, sharedMats, Reflector) {
       const canvasMat = new THREE.MeshStandardMaterial({ color: item.color || '#D8CFC2', roughness: 0.94 });
       group.add(buildBox(THREE, w, artH, 0.025, frameMat, 0, artY, -0.005));
       group.add(buildBox(THREE, Math.max(0.2, w - 0.05), Math.max(0.2, artH - 0.05), 0.028, canvasMat, 0, artY, 0.004));
+    }
+  } else if (item.type === 'curtain') {
+    const rodMat = new THREE.MeshStandardMaterial({ color: '#333940', roughness: 0.38, metalness: 0.55 });
+    const isSheer = item.fabric === 'sheer';
+    const fabricMat = new THREE.MeshStandardMaterial({
+      color: item.color || '#E8DFD3',
+      roughness: 0.92,
+      metalness: 0.0,
+      transparent: isSheer,
+      opacity: isSheer ? 0.62 : 1.0,
+      side: THREE.DoubleSide
+    });
+    const rodY = Math.max(0.4, h - 0.03);
+    const zRod = -d * 0.14;
+    const zFabric = d * 0.06;
+    const bottomGap = 0.02;
+    const dropH = Math.max(0.25, rodY - 0.018 - bottomGap);
+
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, w + 0.04, 14), rodMat);
+    rod.rotation.z = Math.PI / 2;
+    rod.position.set(0, rodY, zRod);
+    rod.castShadow = true;
+    group.add(rod);
+
+    for (const side of [-1, 1]) {
+      const finial = new THREE.Mesh(new THREE.SphereGeometry(0.020, 12, 10), rodMat);
+      finial.position.set(side * (w / 2 + 0.024), rodY, zRod);
+      finial.castShadow = true;
+      group.add(finial);
+    }
+
+    const bracketDepth = Math.max(0.02, Math.abs(zRod - (-d / 2)));
+    const bracketXs = w >= 1.5 ? [-w / 2 + 0.08, 0, w / 2 - 0.08] : [-w / 2 + 0.08, w / 2 - 0.08];
+    for (const bx of bracketXs) {
+      group.add(buildBox(THREE, 0.016, 0.024, bracketDepth, rodMat, bx, rodY, -d / 2 + bracketDepth / 2));
+    }
+
+    const amp = Math.min(0.036, d * 0.28);
+    const thick = 0.007;
+    for (const [s0, s1] of getCurtainPanelSpans(w, item.variant || 'parted')) {
+      const span = s1 - s0;
+      if (span < 0.04) continue;
+      const folds = Math.max(3, Math.round(span / 0.11));
+      const steps = Math.min(48, folds * 6);
+      const shape = new THREE.Shape();
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const px = s0 + t * span;
+        const py = Math.sin(t * folds * Math.PI * 2) * amp;
+        if (i === 0) shape.moveTo(px, py);
+        else shape.lineTo(px, py);
+      }
+      for (let i = steps; i >= 0; i--) {
+        const t = i / steps;
+        const px = s0 + t * span;
+        const py = Math.sin(t * folds * Math.PI * 2) * amp - thick;
+        shape.lineTo(px, py);
+      }
+      shape.closePath();
+
+      const drapeGeo = new THREE.ExtrudeGeometry(shape, {
+        depth: dropH,
+        bevelEnabled: false,
+        curveSegments: 4
+      });
+      const drapeMesh = new THREE.Mesh(drapeGeo, fabricMat);
+      drapeMesh.rotation.x = -Math.PI / 2;
+      drapeMesh.position.set(0, bottomGap, zFabric);
+      drapeMesh.castShadow = !isSheer;
+      drapeMesh.receiveShadow = true;
+      group.add(drapeMesh);
+
+      const ringCount = Math.max(3, Math.min(14, folds + 1));
+      for (let r = 0; r < ringCount; r++) {
+        const rx = s0 + (ringCount === 1 ? span / 2 : (r / (ringCount - 1)) * span);
+        const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.005, 10), rodMat);
+        ring.rotation.z = Math.PI / 2;
+        ring.position.set(rx, rodY, zRod);
+        group.add(ring);
+      }
     }
   } else {
     group.add(buildBox(THREE, w, h - 0.06, d, mainMat, 0, (h - 0.06) / 2 + 0.06, 0));

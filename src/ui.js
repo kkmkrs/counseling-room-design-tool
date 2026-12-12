@@ -3,6 +3,13 @@ import {
   FURNITURE_DEFAULTS,
   WALL_FEATURE_VARIANTS,
   CHAIR_VARIANTS,
+  SOFA_VARIANTS,
+  COFFEE_TABLE_VARIANTS,
+  DESK_VARIANTS,
+  BOOKSHELF_VARIANTS,
+  CURTAIN_DRAPE_STATES,
+  CURTAIN_PART_FITS,
+  CURTAIN_FABRICS,
   FURNITURE_COLOR_SWATCHES,
   THEME_STORAGE_KEY,
   CONTRACTOR_LANG_STORAGE_KEY,
@@ -13,7 +20,14 @@ import {
 import { getContractorStrings, normalizeContractorLang } from './i18n.js';
 import { startTutorial } from './tutorial.js';
 import { $, clamp, round2, escapeHtml, cloneData, showToast } from './utils.js';
-import { getZoneAreas, getMidColumnX, clampFurnitureToRoom } from './geometry.js';
+import {
+  getZoneAreas,
+  getMidColumnX,
+  clampFurnitureToRoom,
+  getCurtainWindowSnap,
+  getCurtainPartitionSnap,
+  syncPartitionCurtains
+} from './geometry.js';
 import {
   state,
   getActivePreset,
@@ -413,7 +427,12 @@ export function setPartitionType(type) {
   if (type === 'none' && (p.electrical || []).some((e) => e.wall === 'partition')) {
     showToast('Partition-mounted switches remain in Engineer mode so you can relocate or delete them.', 'warn');
   }
-  refreshAll({ inspector: true, dirty: true, groups: { partition: true, pendants: true, electrical: true } });
+  const syncedCurtains = syncPartitionCurtains(p, state.config && state.config.room);
+  refreshAll({
+    inspector: true,
+    dirty: true,
+    groups: { partition: true, pendants: true, electrical: true, ...(syncedCurtains ? { furniture: true } : {}) }
+  });
 }
 
 function syncPaletteButtons(selector, activeVal) {
@@ -701,7 +720,39 @@ export function renderInspector() {
           <button id="ins-duplicate" class="btn btn-sm" type="button" title="Duplicate (Ctrl+D)">Duplicate</button>
           <button id="ins-delete" class="btn btn-sm btn-danger" type="button">Delete</button>
         </div>
-        ${item.type === 'desk' ? `<label class="checkbox-inline" style="margin-top:8px;"><input id="ins-show-laptop" type="checkbox" ${item.showLaptop !== false ? 'checked' : ''} /> Show Laptop on Desk</label>` : ''}
+        ${item.type === 'desk' ? `
+          <label class="checkbox-inline" style="margin-top:8px;"><input id="ins-show-laptop" type="checkbox" ${item.showLaptop !== false ? 'checked' : ''} /> Show Laptop on Desk</label>
+          <div class="field" style="margin-top:8px;">
+            <span>Table Style</span>
+            <div class="segmented segmented-2" id="ins-desk-style" role="group" aria-label="Desk or table style">
+              ${Object.entries(DESK_VARIANTS).map(([k, lbl]) => `<button type="button" data-desk-style="${escapeHtml(k)}" class="${(item.variant || 'rect') === k ? 'active' : ''}">${escapeHtml(lbl)}</button>`).join('')}
+            </div>
+          </div>
+        ` : ''}
+        ${item.type === 'coffee-table' ? `
+          <div class="field" style="margin-top:8px;">
+            <span>Table Shape</span>
+            <div class="segmented segmented-3" id="ins-coffee-shape" role="group" aria-label="Coffee table shape">
+              ${Object.entries(COFFEE_TABLE_VARIANTS).map(([k, lbl]) => `<button type="button" data-coffee-shape="${escapeHtml(k)}" class="${(item.variant || 'round') === k ? 'active' : ''}">${escapeHtml(lbl)}</button>`).join('')}
+            </div>
+          </div>
+        ` : ''}
+        ${item.type === 'sofa' ? `
+          <div class="field" style="margin-top:8px;">
+            <span>Sofa Style</span>
+            <div class="segmented segmented-3" id="ins-sofa-style" role="group" aria-label="Sofa style">
+              ${Object.entries(SOFA_VARIANTS).map(([k, lbl]) => `<button type="button" data-sofa-style="${escapeHtml(k)}" class="${(item.variant || 'tailored') === k ? 'active' : ''}">${escapeHtml(lbl)}</button>`).join('')}
+            </div>
+          </div>
+        ` : ''}
+        ${item.type === 'bookshelf' ? `
+          <div class="field" style="margin-top:8px;">
+            <span>Shelf Style</span>
+            <div class="segmented segmented-2" id="ins-bookshelf-style" role="group" aria-label="Bookshelf style">
+              ${Object.entries(BOOKSHELF_VARIANTS).map(([k, lbl]) => `<button type="button" data-bookshelf-style="${escapeHtml(k)}" class="${(item.variant || 'cabinet') === k ? 'active' : ''}">${escapeHtml(lbl)}</button>`).join('')}
+            </div>
+          </div>
+        ` : ''}
         ${item.type === 'modular-chair' ? `
           <label class="field" style="margin-top:8px;">
             <span>Chair Style (All Modular Chairs)</span>
@@ -717,6 +768,35 @@ export function renderInspector() {
               <button type="button" data-rug-shape="rect" class="${(!item.variant || item.variant === 'rect') ? 'active' : ''}">Rectangle</button>
               <button type="button" data-rug-shape="round" class="${item.variant === 'round' ? 'active' : ''}">Round</button>
               <button type="button" data-rug-shape="oval" class="${item.variant === 'oval' ? 'active' : ''}">Oval</button>
+            </div>
+          </div>
+        ` : ''}
+        ${item.type === 'curtain' ? `
+          <div class="field" style="margin-top:8px;">
+            <span>Snap Location</span>
+            <div class="segmented segmented-2" id="ins-curtain-snap" role="group" aria-label="Curtain mount location">
+              <button type="button" data-curtain-snap="window" class="${item.mount === 'window' ? 'active' : ''}" title="Snap rod and curtain against exterior window">Window</button>
+              <button type="button" data-curtain-snap="partition" class="${item.mount === 'partition' ? 'active' : ''}" ${(!preset.partition || preset.partition.type === 'none') ? 'disabled title="Enable a partition first"' : 'title="Mount on counseling-space side of partition"'}>Partition (Inside)</button>
+            </div>
+          </div>
+          ${(item.mount === 'partition' && preset.partition && (preset.partition.type === 'fixed-glass' || preset.partition.type === 'glass-brick')) ? `
+            <div class="field" style="margin-top:8px;">
+              <span>Partition Door Clearance</span>
+              <div class="segmented segmented-2" id="ins-curtain-partfit" role="group" aria-label="Partition curtain door clearance">
+                ${Object.entries(CURTAIN_PART_FITS).map(([k, lbl]) => `<button type="button" data-curtain-partfit="${escapeHtml(k)}" class="${(item.partFit || 'clear-door') === k ? 'active' : ''}">${escapeHtml(lbl)}</button>`).join('')}
+              </div>
+            </div>
+          ` : ''}
+          <div class="field" style="margin-top:8px;">
+            <span>Curtain Drape</span>
+            <div class="segmented segmented-full" id="ins-curtain-drape" role="group" aria-label="Curtain drape state">
+              ${Object.entries(CURTAIN_DRAPE_STATES).map(([k, lbl]) => `<button type="button" data-curtain-drape="${escapeHtml(k)}" class="${(item.variant || 'parted') === k ? 'active' : ''}">${escapeHtml(lbl)}</button>`).join('')}
+            </div>
+          </div>
+          <div class="field" style="margin-top:8px;">
+            <span>Fabric</span>
+            <div class="segmented segmented-2" id="ins-curtain-fabric" role="group" aria-label="Curtain fabric">
+              ${Object.entries(CURTAIN_FABRICS).map(([k, lbl]) => `<button type="button" data-curtain-fabric="${escapeHtml(k)}" class="${(item.fabric || 'opaque') === k ? 'active' : ''}">${escapeHtml(lbl)}</button>`).join('')}
             </div>
           </div>
         ` : ''}
@@ -789,6 +869,9 @@ export function renderInspector() {
           else if (key === 'h') item.h = clamp(round2(val), 0.01, room.height);
           else if (key === 'rot') item.rot = ((Math.round(val) % 360) + 360) % 360;
           else item[key] = round2(val);
+          if (item.type === 'curtain' && (key === 'x' || key === 'y' || key === 'rot')) {
+            item.mount = 'free';
+          }
           if (key !== 'h') clampFurnitureToRoom(item, room, preset.soundproofing);
         }
         refreshAll({ inspector: true, dirty: true, groups: { furniture: true } });
@@ -810,12 +893,14 @@ export function renderInspector() {
     $('ins-rot-45').addEventListener('click', () => {
       pushHistory();
       item.rot = ((item.rot || 0) + 45) % 360;
+      if (item.type === 'curtain') item.mount = 'free';
       clampFurnitureToRoom(item, room, preset.soundproofing);
       refreshAll({ inspector: true, dirty: true, furnitureTransformOnly: item });
     });
     $('ins-rot-90').addEventListener('click', () => {
       pushHistory();
       item.rot = ((item.rot || 0) + 90) % 360;
+      if (item.type === 'curtain') item.mount = 'free';
       clampFurnitureToRoom(item, room, preset.soundproofing);
       refreshAll({ inspector: true, dirty: true, furnitureTransformOnly: item });
     });
@@ -885,21 +970,77 @@ export function renderInspector() {
         refreshAll({ inspector: true, dirty: true, groups: { furniture: true } });
       });
     }
+    const applyShapeVariant = (shape, { elongateFromSquare = false } = {}) => {
+      const cx = item.x + item.w / 2;
+      const cy = item.y + item.d / 2;
+      item.variant = shape;
+      if (shape === 'round') {
+        const size = Math.max(0.2, round2(Math.min(item.w, item.d)));
+        item.w = size;
+        item.d = size;
+      } else if (elongateFromSquare && Math.abs(item.w - item.d) < 0.02) {
+        item.w = round2(Math.min(1.6, Math.max(1.05, item.d * 1.55)));
+      }
+      item.x = round2(cx - item.w / 2);
+      item.y = round2(cy - item.d / 2);
+      clampFurnitureToRoom(item, room, preset.soundproofing);
+    };
     box.querySelectorAll('#ins-rug-shape [data-rug-shape]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const shape = btn.dataset.rugShape;
         pushHistory();
-        item.variant = shape;
-        if (shape === 'round') {
-          const cx = item.x + item.w / 2;
-          const cy = item.y + item.d / 2;
-          const size = Math.max(0.2, round2(Math.min(item.w, item.d)));
-          item.w = size;
-          item.d = size;
-          item.x = round2(cx - size / 2);
-          item.y = round2(cy - size / 2);
-          clampFurnitureToRoom(item, room, preset.soundproofing);
+        applyShapeVariant(btn.dataset.rugShape);
+        refreshAll({ inspector: true, dirty: true, groups: { furniture: true } });
+      });
+    });
+    box.querySelectorAll('#ins-coffee-shape [data-coffee-shape]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        pushHistory();
+        applyShapeVariant(btn.dataset.coffeeShape, { elongateFromSquare: true });
+        refreshAll({ inspector: true, dirty: true, groups: { furniture: true } });
+      });
+    });
+    box.querySelectorAll('#ins-sofa-style [data-sofa-style], #ins-desk-style [data-desk-style], #ins-bookshelf-style [data-bookshelf-style]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        pushHistory();
+        item.variant = btn.dataset.sofaStyle || btn.dataset.deskStyle || btn.dataset.bookshelfStyle;
+        refreshAll({ inspector: true, dirty: true, groups: { furniture: true } });
+      });
+    });
+    box.querySelectorAll('#ins-curtain-snap [data-curtain-snap]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const targetMount = btn.dataset.curtainSnap;
+        const snap = targetMount === 'partition'
+          ? getCurtainPartitionSnap(item, room, preset.partition)
+          : getCurtainWindowSnap(item, room);
+        if (!snap) {
+          showToast('Select a partition divider first before mounting a curtain on it.', 'warn');
+          return;
         }
+        pushHistory();
+        Object.assign(item, snap);
+        refreshAll({ inspector: true, dirty: true, groups: { furniture: true } });
+      });
+    });
+    box.querySelectorAll('#ins-curtain-partfit [data-curtain-partfit]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        pushHistory();
+        item.partFit = btn.dataset.curtainPartfit;
+        const snap = getCurtainPartitionSnap(item, room, preset.partition);
+        if (snap) Object.assign(item, snap);
+        refreshAll({ inspector: true, dirty: true, groups: { furniture: true } });
+      });
+    });
+    box.querySelectorAll('#ins-curtain-drape [data-curtain-drape]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        pushHistory();
+        item.variant = btn.dataset.curtainDrape;
+        refreshAll({ inspector: true, dirty: true, groups: { furniture: true } });
+      });
+    });
+    box.querySelectorAll('#ins-curtain-fabric [data-curtain-fabric]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        pushHistory();
+        item.fabric = btn.dataset.curtainFabric;
         refreshAll({ inspector: true, dirty: true, groups: { furniture: true } });
       });
     });
@@ -1296,18 +1437,34 @@ export function bindUIEvents() {
     if (!partSlidePushed) { pushHistory(); partSlidePushed = true; }
     const p = getActivePreset();
     p.partition.x = Number(e.target.value);
-    refreshAll({ inspector: false, dirty: true, groups: { partition: true, pendants: true, electrical: true } });
+    const syncedCurtains = syncPartitionCurtains(p, state.config.room);
+    refreshAll({
+      inspector: false,
+      dirty: true,
+      groups: { partition: true, pendants: true, electrical: true, ...(syncedCurtains ? { furniture: true } : {}) }
+    });
   });
   $('partition-x').addEventListener('change', () => {
     partSlidePushed = false;
-    refreshAll({ inspector: true, dirty: true, groups: { partition: true, pendants: true, electrical: true } });
+    const p = getActivePreset();
+    const syncedCurtains = syncPartitionCurtains(p, state.config.room);
+    refreshAll({
+      inspector: true,
+      dirty: true,
+      groups: { partition: true, pendants: true, electrical: true, ...(syncedCurtains ? { furniture: true } : {}) }
+    });
   });
 
   $('btn-snap-column').addEventListener('click', () => {
     const p = getActivePreset();
     pushHistory();
     p.partition.x = getMidColumnX(state.config.room);
-    refreshAll({ inspector: true, dirty: true, groups: { partition: true, pendants: true, electrical: true } });
+    const syncedCurtains = syncPartitionCurtains(p, state.config.room);
+    refreshAll({
+      inspector: true,
+      dirty: true,
+      groups: { partition: true, pendants: true, electrical: true, ...(syncedCurtains ? { furniture: true } : {}) }
+    });
   });
 
   $('partition-frosted').addEventListener('change', (e) => {
@@ -1436,11 +1593,32 @@ export function bindUIEvents() {
     refreshAll({ inspector: true, dirty: true, groups: { room: true } });
   });
 
-  const WALL_VARIANT_SIZES = {
-    mirror: { w: 0.7, h: 1.15 },
-    art: { w: 1.4, h: 1.0 },
-    tv: { w: 1.25, h: 0.72 },
-    whiteboard: { w: 1.8, h: 1.0 }
+  const FURNITURE_VARIANT_PRESETS = {
+    'acoustic-panel': {
+      mirror: { label: WALL_FEATURE_VARIANTS.mirror, w: 0.7, h: 1.15 },
+      art: { label: WALL_FEATURE_VARIANTS.art, w: 1.4, h: 1.0 },
+      tv: { label: WALL_FEATURE_VARIANTS.tv, w: 1.25, h: 0.72 },
+      whiteboard: { label: WALL_FEATURE_VARIANTS.whiteboard, w: 1.8, h: 1.0 }
+    },
+    'coffee-table': {
+      round: { label: 'Round Coffee Table', w: 0.7, d: 0.7 },
+      rect: { label: 'Rectangle Coffee Table', w: 1.1, d: 0.6 },
+      oval: { label: 'Oval Coffee Table', w: 1.1, d: 0.65 }
+    },
+    desk: {
+      'rounded-pedestal': { label: 'Rounded Pedestal Table', w: 1.4, d: 0.75, showLaptop: false }
+    },
+    sofa: {
+      rounded: { label: 'Rounded Sofa' },
+      armless: { label: 'Armless Sofa' }
+    },
+    bookshelf: {
+      open: { label: 'Open Shelf', w: 0.9, d: 0.36 }
+    },
+    curtain: {
+      window: { label: 'Window Curtain & Rod', variant: 'parted', fabric: 'opaque', mount: 'window' },
+      partition: { label: 'Partition Curtain & Rod', variant: 'parted', fabric: 'opaque', mount: 'partition', partFit: 'clear-door' }
+    }
   };
   document.querySelectorAll('[data-add-furniture]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -1463,17 +1641,17 @@ export function bindUIEvents() {
         rot: 0,
         color: def.color
       };
-      if (type === 'acoustic-panel' && variant) {
-        item.variant = variant;
-        item.label = WALL_FEATURE_VARIANTS[variant] || def.label;
-        const size = WALL_VARIANT_SIZES[variant];
-        if (size) { item.w = size.w; item.h = size.h; }
+      const varSpec = variant && FURNITURE_VARIANT_PRESETS[type] && FURNITURE_VARIANT_PRESETS[type][variant];
+      if (varSpec) {
+        if (type !== 'curtain') item.variant = variant;
+        Object.assign(item, varSpec);
       }
       if (type === 'modular-chair') {
         const chairDefs = getModularChairDefaults(preset);
         item.variant = chairDefs.variant;
         item.color = chairDefs.color;
       }
+      const noPartitionForCurtain = type === 'curtain' && variant === 'partition' && (!preset.partition || preset.partition.type === 'none');
       Object.assign(item, findPlacement(item, room, preset));
       clampFurnitureToRoom(item, room, preset.soundproofing);
       preset.furniture.push(item);
@@ -1483,7 +1661,11 @@ export function bindUIEvents() {
       refreshAll({ inspector: true, dirty: true, groups: { furniture: true } });
       btn.classList.add('just-added');
       setTimeout(() => btn.classList.remove('just-added'), 450);
-      showToast(`Added ${item.label} — drag it on the plan, double-click to edit.`, 'info');
+      if (noPartitionForCurtain) {
+        showToast('No active partition — placed curtain by the window instead (click Partition in Inspector once enabled).', 'warn');
+      } else {
+        showToast(`Added ${item.label} — drag it on the plan, double-click to edit.`, 'info');
+      }
     });
   });
 

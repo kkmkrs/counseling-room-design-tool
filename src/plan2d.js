@@ -6,7 +6,7 @@ import { $, clamp, round2, svgEl, px, wx, wy, downloadTextFile } from './utils.j
 import {
   getColumnFaceY, getBottomWallSpans, getZoneAreas,
   clampFurnitureToRoom, resolveFurnitureCollision, resolveGroupFurnitureMove, getElectricalWorldPos,
-  getSurfaceLampOffset, getPendantCenters
+  getSurfaceLampOffset, getPendantCenters, getCurtainPanelSpans
 } from './geometry.js';
 import { state, getActivePreset, getActiveFinishes, captureSnapshotState, pushHistory } from './state.js';
 import { clampHumanToRoom, syncHumanTo3D } from './scale-human.js';
@@ -117,13 +117,47 @@ function drawFurniture2D(parent, item, selected, portrait = false) {
     svgEl('circle', { cx, cy, r, fill: '#fef3c7', stroke: '#b45309', 'stroke-width': sw }, inner);
     svgEl('circle', { cx, cy, r: r * 0.32, fill: '#d97706' }, inner);
   } else if (item.type === 'coffee-table') {
-    const r = Math.min(pw, pd) / 2;
-    svgEl('circle', { cx, cy, r, fill: item.color || '#B68D65', 'fill-opacity': 0.42, stroke, 'stroke-width': sw }, inner);
+    const ctFill = item.color || '#B68D65';
+    if (item.variant === 'rect') {
+      svgEl('rect', { x: x0, y: y0, width: pw, height: pd, rx: 4, fill: ctFill, 'fill-opacity': 0.42, stroke, 'stroke-width': sw }, inner);
+    } else if (item.variant === 'oval') {
+      svgEl('ellipse', { cx, cy, rx: pw / 2, ry: pd / 2, fill: ctFill, 'fill-opacity': 0.42, stroke, 'stroke-width': sw }, inner);
+    } else {
+      const r = Math.min(pw, pd) / 2;
+      svgEl('circle', { cx, cy, r, fill: ctFill, 'fill-opacity': 0.42, stroke, 'stroke-width': sw }, inner);
+    }
   } else if (item.type === 'sofa') {
-    svgEl('rect', { x: x0, y: y0, width: pw, height: pd, rx: 6, fill: item.color || '#B8A99A', 'fill-opacity': 0.65, stroke, 'stroke-width': sw }, inner);
-    svgEl('rect', { x: x0, y: y0, width: pw, height: pd * 0.24, rx: 3, fill: '#8e8072', 'fill-opacity': 0.45, stroke, 'stroke-width': 0.9 }, inner);
-    svgEl('rect', { x: x0, y: y0, width: pw * 0.1, height: pd, rx: 3, fill: '#8e8072', 'fill-opacity': 0.35, stroke, 'stroke-width': 0.8 }, inner);
-    svgEl('rect', { x: x0 + pw * 0.9, y: y0, width: pw * 0.1, height: pd, rx: 3, fill: '#8e8072', 'fill-opacity': 0.35, stroke, 'stroke-width': 0.8 }, inner);
+    const sofaFill = item.color || '#B8A99A';
+    if (item.variant === 'rounded') {
+      const rOuter = Math.min(pw * 0.24, pd * 0.44, 24);
+      svgEl('rect', {
+        x: x0, y: y0, width: pw, height: pd, rx: rOuter, ry: rOuter,
+        fill: sofaFill, 'fill-opacity': 0.75, stroke, 'stroke-width': sw
+      }, inner);
+      svgEl('path', {
+        d: `M ${x0 + pw * 0.08} ${y0 + pd * 0.62} Q ${x0 + pw * 0.12} ${y0 + pd * 0.18} ${cx} ${y0 + pd * 0.16} Q ${x0 + pw * 0.88} ${y0 + pd * 0.18} ${x0 + pw * 0.92} ${y0 + pd * 0.62}`,
+        fill: 'none', stroke: '#7c6f63', 'stroke-width': Math.max(4, pd * 0.14), 'stroke-linecap': 'round', opacity: 0.45
+      }, inner);
+      const ribs = Math.max(3, Math.min(6, Math.round(pw / 26)));
+      for (let i = 1; i < ribs; i++) {
+        const sx = x0 + pw * 0.14 + ((pw * 0.72) * i) / ribs;
+        svgEl('line', {
+          x1: sx, y1: y0 + pd * 0.28, x2: sx, y2: y0 + pd - 3,
+          stroke, 'stroke-width': 0.75, opacity: 0.35
+        }, inner);
+      }
+    } else if (item.variant === 'armless') {
+      svgEl('rect', { x: x0, y: y0, width: pw, height: pd, rx: 6, fill: sofaFill, 'fill-opacity': 0.65, stroke, 'stroke-width': sw }, inner);
+      svgEl('rect', { x: x0, y: y0, width: pw, height: pd * 0.24, rx: 3, fill: '#8e8072', 'fill-opacity': 0.45, stroke, 'stroke-width': 0.9 }, inner);
+      if (pw >= 110) {
+        svgEl('line', { x1: cx, y1: y0 + pd * 0.26, x2: cx, y2: y0 + pd - 2, stroke, 'stroke-width': 0.85, opacity: 0.45 }, inner);
+      }
+    } else {
+      svgEl('rect', { x: x0, y: y0, width: pw, height: pd, rx: 6, fill: sofaFill, 'fill-opacity': 0.65, stroke, 'stroke-width': sw }, inner);
+      svgEl('rect', { x: x0, y: y0, width: pw, height: pd * 0.24, rx: 3, fill: '#8e8072', 'fill-opacity': 0.45, stroke, 'stroke-width': 0.9 }, inner);
+      svgEl('rect', { x: x0, y: y0, width: pw * 0.1, height: pd, rx: 3, fill: '#8e8072', 'fill-opacity': 0.35, stroke, 'stroke-width': 0.8 }, inner);
+      svgEl('rect', { x: x0 + pw * 0.9, y: y0, width: pw * 0.1, height: pd, rx: 3, fill: '#8e8072', 'fill-opacity': 0.35, stroke, 'stroke-width': 0.8 }, inner);
+    }
   } else if (item.type === 'armchair' || item.type === 'guest-chair') {
     svgEl('rect', { x: x0, y: y0, width: pw, height: pd, rx: 5, fill: item.color || '#6E7F74', 'fill-opacity': 0.6, stroke, 'stroke-width': sw }, inner);
     svgEl('rect', { x: x0 + 2, y: y0 + 2, width: pw - 4, height: pd * 0.24, rx: 2, fill: '#374151', 'fill-opacity': 0.25 }, inner);
@@ -178,7 +212,17 @@ function drawFurniture2D(parent, item, selected, portrait = false) {
     svgEl('circle', { cx, cy, r, fill: '#d1d5db', stroke, 'stroke-width': sw }, inner);
     svgEl('rect', { x: x0 + pw * 0.15, y: y0 + pd * 0.12, width: pw * 0.7, height: pd * 0.22, rx: 3, fill: '#4b5563' }, inner);
   } else if (item.type === 'desk') {
-    svgEl('rect', { x: x0, y: y0, width: pw, height: pd, rx: 2, fill: item.color || '#C49A6C', 'fill-opacity': 0.55, stroke, 'stroke-width': sw }, inner);
+    const isPedestal = item.variant === 'rounded-pedestal';
+    const rx = isPedestal ? Math.max(4, Math.min(pw * 0.24, pd * 0.36, 20)) : 2;
+    svgEl('rect', { x: x0, y: y0, width: pw, height: pd, rx, ry: rx, fill: item.color || '#C49A6C', 'fill-opacity': 0.55, stroke, 'stroke-width': sw }, inner);
+    if (isPedestal) {
+      const pedR = Math.max(4, Math.min(pw, pd) * 0.21);
+      const pedRx = pw > pd * 1.25 ? Math.min(pw * 0.34, pedR * Math.min(1.65, (pw / pd) * 0.78)) : pedR;
+      svgEl('ellipse', {
+        cx, cy, rx: pedRx, ry: pedR,
+        fill: 'none', stroke, 'stroke-width': 0.9, 'stroke-dasharray': '3,2', opacity: 0.55
+      }, inner);
+    }
     if (item.showLaptop !== false) {
       svgEl('rect', { x: cx - 18, y: y0 + 8, width: 36, height: 10, rx: 1, fill: '#374151', 'fill-opacity': 0.7 }, inner);
     }
@@ -200,12 +244,75 @@ function drawFurniture2D(parent, item, selected, portrait = false) {
       svgEl('line', { x1: x0 + 6, y1: y0 + ph * 0.5, x2: x0 + pw - 6, y2: y0 + ph * 0.5, stroke: '#38bdf8', 'stroke-width': 1, opacity: 0.65 }, inner);
     }
   } else if (item.type === 'bookshelf') {
-    svgEl('rect', { x: x0, y: y0, width: pw, height: pd, rx: 2, fill: item.color || '#C49A6C', 'fill-opacity': 0.55, stroke, 'stroke-width': sw }, inner);
-    svgEl('line', { x1: x0 + 2, y1: y0 + pd - 3, x2: x0 + pw - 2, y2: y0 + pd - 3, stroke, 'stroke-width': 1 }, inner);
-    const spineCount = Math.max(4, Math.floor(pw / 8));
-    for (let i = 1; i < spineCount; i++) {
-      const sx = x0 + 3 + ((pw - 6) * i) / spineCount;
-      svgEl('line', { x1: sx, y1: y0 + 2, x2: sx, y2: y0 + pd * 0.52, stroke, 'stroke-width': 0.7, opacity: 0.55 }, inner);
+    const isOpen = item.variant === 'open';
+    svgEl('rect', {
+      x: x0, y: y0, width: pw, height: pd, rx: 2,
+      fill: item.color || '#C49A6C', 'fill-opacity': isOpen ? 0.25 : 0.55,
+      stroke, 'stroke-width': sw
+    }, inner);
+    if (isOpen) {
+      const post = Math.max(3, Math.min(5, Math.min(pw, pd) * 0.14));
+      for (const pxPos of [x0, x0 + pw - post]) {
+        for (const pyPos of [y0, y0 + pd - post]) {
+          svgEl('rect', { x: pxPos, y: pyPos, width: post, height: post, fill: stroke, opacity: 0.85 }, inner);
+        }
+      }
+      const spineCount = Math.max(3, Math.floor(pw / 12));
+      for (let i = 1; i < spineCount; i++) {
+        const sx = x0 + 4 + ((pw - 8) * i) / spineCount;
+        svgEl('line', { x1: sx, y1: y0 + 3, x2: sx, y2: y0 + pd - 3, stroke, 'stroke-width': 0.7, 'stroke-dasharray': '2,2', opacity: 0.45 }, inner);
+      }
+    } else {
+      svgEl('line', { x1: x0 + 2, y1: y0 + pd - 3, x2: x0 + pw - 2, y2: y0 + pd - 3, stroke, 'stroke-width': 1 }, inner);
+      const spineCount = Math.max(4, Math.floor(pw / 8));
+      for (let i = 1; i < spineCount; i++) {
+        const sx = x0 + 3 + ((pw - 6) * i) / spineCount;
+        svgEl('line', { x1: sx, y1: y0 + 2, x2: sx, y2: y0 + pd * 0.52, stroke, 'stroke-width': 0.7, opacity: 0.55 }, inner);
+      }
+    }
+  } else if (item.type === 'curtain') {
+    svgEl('rect', { x: x0, y: y0 - 3, width: pw, height: pd + 6, fill: 'transparent' }, inner);
+    const rodY = y0 + pd * 0.24;
+    const rodCol = selected ? '#1d4ed8' : '#4b5563';
+    for (const bx of pw >= 150 ? [x0 + 6, cx, x0 + pw - 6] : [x0 + 6, x0 + pw - 6]) {
+      svgEl('line', { x1: bx, y1: y0, x2: bx, y2: rodY, stroke: rodCol, 'stroke-width': 1.4 }, inner);
+    }
+    svgEl('line', { x1: x0 + 1, y1: rodY, x2: x0 + pw - 1, y2: rodY, stroke: rodCol, 'stroke-width': selected ? 2.4 : 1.8 }, inner);
+    svgEl('circle', { cx: x0 + 1, cy: rodY, r: 2.3, fill: rodCol }, inner);
+    svgEl('circle', { cx: x0 + pw - 1, cy: rodY, r: 2.3, fill: rodCol }, inner);
+
+    const fabricCol = item.color || '#E8DFD3';
+    const fabricOpacity = item.fabric === 'sheer' ? 0.55 : 0.85;
+    const waveMidY = y0 + pd * 0.58;
+    const waveAmp = Math.max(2.5, pd * 0.30);
+    for (const [s0, s1] of getCurtainPanelSpans(item.w, item.variant || 'parted')) {
+      const px0 = cx + px(s0);
+      const px1 = cx + px(s1);
+      const spanPx = px1 - px0;
+      if (spanPx < 4) continue;
+      const waves = Math.max(3, Math.round(spanPx / 10));
+      let dPath = `M ${px0.toFixed(1)} ${waveMidY.toFixed(1)}`;
+      for (let i = 0; i < waves; i++) {
+        const ax = px0 + (spanPx * (i + 0.5)) / waves;
+        const bx = px0 + (spanPx * (i + 1)) / waves;
+        const cyWave = waveMidY + (i % 2 === 0 ? waveAmp : -waveAmp);
+        dPath += ` Q ${ax.toFixed(1)} ${cyWave.toFixed(1)} ${bx.toFixed(1)} ${waveMidY.toFixed(1)}`;
+      }
+      svgEl('path', {
+        d: dPath,
+        fill: 'none',
+        stroke: fabricCol,
+        'stroke-width': Math.max(3.5, pd * 0.42),
+        'stroke-linecap': 'round',
+        'stroke-opacity': fabricOpacity
+      }, inner);
+      svgEl('path', {
+        d: dPath,
+        fill: 'none',
+        stroke,
+        'stroke-width': selected ? 1.5 : 0.9,
+        'stroke-opacity': 0.75
+      }, inner);
     }
   } else {
     svgEl('rect', { x: x0, y: y0, width: pw, height: pd, rx: 2, fill: item.color || '#B68D65', 'fill-opacity': 0.5, stroke, 'stroke-width': sw }, inner);
@@ -224,7 +331,7 @@ function drawFurniture2D(parent, item, selected, portrait = false) {
     }
   }
 
-  if (item.type !== 'rug' && item.type !== 'acoustic-panel') {
+  if (item.type !== 'rug' && item.type !== 'acoustic-panel' && item.type !== 'curtain') {
     const ly = portrait ? cy : cy + (item.type === 'desk' ? 7 : 1);
     const lbl = svgEl('text', {
       x: cx,
@@ -582,7 +689,7 @@ export function renderPlanSVG(svgTarget, options = {}) {
   if (state.layers.furniture) {
     const fg = svgEl('g', { id: 'furniture-layer' }, world);
     const ordered = [...(preset.furniture || [])].sort((a, b) => {
-      const rank = (t) => (t === 'rug' ? 0 : t === 'acoustic-panel' ? 1 : 2);
+      const rank = (t) => (t === 'rug' ? 0 : t === 'acoustic-panel' ? 1 : t === 'curtain' ? 3 : 2);
       return rank(a.type) - rank(b.type);
     });
     const multiSet = interactive && Array.isArray(state.selectedIds) && state.selectedIds.length
@@ -1108,6 +1215,13 @@ export function setupPlanInteraction({ onRefresh, onSelectItem, onSwitchTab, onC
         item.x = mx - state.drag.offsetX;
         item.y = my - state.drag.offsetY;
         resolveFurnitureCollision(item, prevX, prevY, room, preset);
+        if (item.type === 'curtain' && (item.mount === 'partition' || item.mount === 'window')) {
+          const cxItem = item.x + item.w / 2;
+          const expectedCx = item.mount === 'window'
+            ? room.length - item.d / 2
+            : (preset.partition ? preset.partition.x + 0.06 + item.d / 2 : cxItem);
+          if (Math.abs(cxItem - expectedCx) > 0.25) item.mount = 'free';
+        }
         if (item.x !== state.drag.startX || item.y !== state.drag.startY) {
           state.drag.moved = true;
         }

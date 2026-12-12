@@ -186,6 +186,7 @@ function doesFurnitureConflict(item, other) {
   if (!other || other.id === item.id) return false;
   if (item.type === 'rug') return other.type === 'rug';
   if (other.type === 'rug') return false;
+  if (item.type === 'curtain' || other.type === 'curtain') return false;
   if (
     (item.type === 'desk' && CHAIR_TYPES.has(other.type)) ||
     (other.type === 'desk' && CHAIR_TYPES.has(item.type))
@@ -424,13 +425,15 @@ export function getElectricalWorldPos(item, room, partition) {
 
 export function getSurfaceLampOffset(item, slot) {
   if (slot === 'center') return { lx: 0, ly: 0 };
-  if (item.type === 'coffee-table') {
-    const r = Math.min(item.w, item.d) / 2;
-    const dist = Math.max(0, r - 0.115) * 0.707;
-    if (slot === 'back-left') return { lx: -dist, ly: -dist };
-    if (slot === 'back-right') return { lx: dist, ly: -dist };
-    if (slot === 'front-left') return { lx: -dist, ly: dist };
-    if (slot === 'front-right') return { lx: dist, ly: dist };
+  if (item.type === 'coffee-table' && item.variant !== 'rect') {
+    const rx = item.variant === 'oval' ? item.w / 2 : Math.min(item.w, item.d) / 2;
+    const ry = item.variant === 'oval' ? item.d / 2 : Math.min(item.w, item.d) / 2;
+    const ox = Math.max(0, rx - 0.115) * 0.707;
+    const oy = Math.max(0, ry - 0.115) * 0.707;
+    if (slot === 'back-left') return { lx: -ox, ly: -oy };
+    if (slot === 'back-right') return { lx: ox, ly: -oy };
+    if (slot === 'front-left') return { lx: -ox, ly: oy };
+    if (slot === 'front-right') return { lx: ox, ly: oy };
     return { lx: 0, ly: 0 };
   }
   const padX = Math.min(item.w * 0.34, 0.14);
@@ -459,4 +462,108 @@ export function getMidColumnX(room) {
   if (!cols.length) return round2(room.length * 0.59);
   const col = cols[0];
   return round2(col.x + col.w / 2);
+}
+
+export function getCurtainWindowSnap(item, room) {
+  const win = room.window || { offsetFromTop: 0, width: room.width };
+  const beamBottom = (room.beams || []).find((b) => b.id === 'beam-bottom' || (b.y > room.width * 0.6 && b.x + b.w >= room.length - 0.2));
+  const startY = Math.max(0.03, (win.offsetFromTop ?? 0) + 0.03);
+  let endY = Math.min(room.width - 0.03, (win.offsetFromTop ?? 0) + (win.width ?? room.width) - 0.03);
+  if (beamBottom && endY > beamBottom.y - 0.02) {
+    endY = beamBottom.y - 0.02;
+  }
+  const span = round2(Math.max(0.6, endY - startY));
+  const d = round2(clamp((item && item.d) || 0.14, 0.06, 0.35));
+  const h = round2(clamp((item && item.h) || Math.min(2.80, room.height - 0.08), 1.2, room.height));
+  const cy = startY + span / 2;
+  const cx = room.length - d / 2;
+  return {
+    w: span,
+    d,
+    h,
+    rot: 90,
+    x: round2(cx - span / 2),
+    y: round2(cy - d / 2),
+    mount: 'window'
+  };
+}
+
+export function getCurtainPartitionSnap(item, room, partition) {
+  if (!partition || partition.type === 'none') return null;
+  const px = clamp(partition.x ?? room.length * 0.59, 1.5, room.length - 1.5);
+  const bottomZ = getColumnFaceY(room, px);
+  const hasDoor = partition.type === 'fixed-glass' || partition.type === 'glass-brick';
+  const prefFit = (item && item.partFit) || 'clear-door';
+  const effectiveFit = hasDoor && prefFit !== 'full' ? 'clear-door' : 'full';
+
+  let startY = 0.04;
+  if (effectiveFit === 'clear-door') {
+    const doorZ = clamp(partition.doorY ?? 0.25, 0.1, bottomZ - 1.0);
+    const doorW = partition.doorWidth ?? 0.85;
+    const postClearance = partition.type === 'glass-brick' ? 0.06 : 0.04;
+    startY = Math.min(bottomZ - 0.64, doorZ + doorW + postClearance);
+  }
+  const endY = Math.max(startY + 0.6, bottomZ - 0.04);
+  const span = round2(endY - startY);
+  const d = round2(clamp((item && item.d) || 0.14, 0.06, 0.35));
+  const maxRodH = partition.type === 'folding'
+    ? Math.min(2.42, room.height - 0.12)
+    : Math.min(2.80, room.height - 0.08);
+  const cx = px + 0.06 + d / 2;
+  const cy = startY + span / 2;
+  return {
+    w: span,
+    d,
+    h: round2(clamp(maxRodH, 1.2, room.height)),
+    rot: 270,
+    x: round2(cx - span / 2),
+    y: round2(cy - d / 2),
+    mount: 'partition',
+    partFit: prefFit
+  };
+}
+
+export function getCurtainPanelSpans(width, drape = 'parted') {
+  const pad = Math.min(0.03, width * 0.04);
+  const usable = Math.max(0.1, width - pad * 2);
+  const leftEdge = -width / 2 + pad;
+  const rightEdge = width / 2 - pad;
+  if (drape === 'closed') {
+    const gap = Math.min(0.006, usable * 0.02);
+    return [
+      [leftEdge, -gap / 2],
+      [gap / 2, rightEdge]
+    ];
+  }
+  if (drape === 'single') {
+    const panelW = Math.max(0.20, Math.min(usable * 0.34, 0.72));
+    return [[leftEdge, leftEdge + panelW]];
+  }
+  const panelW = drape === 'open'
+    ? Math.max(0.16, Math.min(usable * 0.16, usable * 0.42))
+    : usable * 0.28;
+  return [
+    [leftEdge, leftEdge + panelW],
+    [rightEdge - panelW, rightEdge]
+  ];
+}
+
+export function syncPartitionCurtains(preset, room) {
+  if (!preset || !room) return false;
+  const part = preset.partition;
+  let changed = false;
+  for (const item of preset.furniture || []) {
+    if (item.type !== 'curtain' || item.mount !== 'partition') continue;
+    if (!part || part.type === 'none') {
+      item.mount = 'free';
+      changed = true;
+      continue;
+    }
+    const snap = getCurtainPartitionSnap(item, room, part);
+    if (snap) {
+      Object.assign(item, snap);
+      changed = true;
+    }
+  }
+  return changed;
 }

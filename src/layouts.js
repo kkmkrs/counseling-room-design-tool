@@ -526,7 +526,7 @@ export function applyCounselingLayout(mode) {
       backRug.variant = 'round';
     }
     placeStorage(backStorageStart, 1.32);
-    if (lamp) { lamp.x = round2(L - 0.44); lamp.y = round2(W - 0.43); }
+    if (lamp) { lamp.x = round2(L - 0.45); lamp.y = 0.11; }
     if (plant) { plant.x = round2(L - 0.47); plant.y = round2(midY - 0.31); }
   } else if (mode === 'couples-family') {
     ensureSofa(1.75);
@@ -565,10 +565,9 @@ export function applyCounselingLayout(mode) {
     if (plant) { plant.x = round2(L - 0.63); plant.y = round2(W - 0.56); }
   } else if (mode === 'alcove-refuge') {
     ensureSofa(1.75);
-    ensureArmchairs(2);
+    ensureArmchairs(1);
     sofa.x = round2(backCenter - 0.77); sofa.y = round2(W - 0.85); sofa.rot = 180;
     armchairs[0].x = round2(backCenter - 0.78); armchairs[0].y = 0.15; armchairs[0].w = 0.76; armchairs[0].d = 0.78; armchairs[0].rot = 350;
-    armchairs[1].x = round2(backCenter + 0.24); armchairs[1].y = 0.14; armchairs[1].w = 0.76; armchairs[1].d = 0.78; armchairs[1].rot = 10;
     table.x = round2(backCenter - 0.24); table.y = round2(midY - 0.35); table.w = 0.75; table.d = 0.75;
     placeStorage(backStorageStart, 0.54);
     if (lamp) { lamp.x = round2(L - 0.51); lamp.y = 0.16; }

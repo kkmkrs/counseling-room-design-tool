@@ -1,7 +1,13 @@
 // Smart placement for newly added furniture: wall pieces snap to an open stretch of wall,
 // floor pieces go to the nearest free spot so repeated clicks never stack items.
 import { round2 } from './utils.js';
-import { getFurnitureFootprint, getColumnFaceY, SOUNDPROOF_THICKNESS } from './geometry.js';
+import {
+  getFurnitureFootprint,
+  getColumnFaceY,
+  getCurtainWindowSnap,
+  getCurtainPartitionSnap,
+  SOUNDPROOF_THICKNESS
+} from './geometry.js';
 
 // Items that belong against a wall (rot 0 = top wall, rot 180 = bottom wall).
 export const WALL_MOUNTED_TYPES = new Set(['acoustic-panel', 'bookshelf', 'wardrobe', 'credenza']);
@@ -118,6 +124,12 @@ function placeOnFloor(item, room, existing, fixed, prefX, prefY) {
  * Falls back to a staggered centre position if the room is packed.
  */
 export function findPlacement(item, room, preset) {
+  if (item.type === 'curtain') {
+    const wantsPart = item.mount === 'partition';
+    const partSnap = wantsPart ? getCurtainPartitionSnap(item, room, preset.partition) : null;
+    if (partSnap) return partSnap;
+    return getCurtainWindowSnap(item, room);
+  }
   const existing = (preset.furniture || []).map(rectOf);
   const fixed = staticObstacles(room, preset.partition, preset.soundproofing);
   const part = preset.partition;

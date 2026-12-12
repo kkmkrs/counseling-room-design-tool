@@ -35,7 +35,8 @@ export const FURNITURE_DEFAULTS = {
   plant: { label: 'Potted Plant', w: 0.42, d: 0.42, h: 1.3, color: '#4F7754' },
   'floor-lamp': { label: 'Floor Lamp', w: 0.38, d: 0.38, h: 1.62, color: '#E6B87A' },
   rug: { label: 'Area Rug', w: 2.2, d: 1.9, h: 0.015, color: '#D6CBB9' },
-  'acoustic-panel': { label: 'Framed Acoustic Art', w: 1.4, d: 0.04, h: 1.0, color: '#D8CFC2' }
+  'acoustic-panel': { label: 'Framed Acoustic Art', w: 1.4, d: 0.04, h: 1.0, color: '#D8CFC2' },
+  curtain: { label: 'Curtain & Rod', w: 2.68, d: 0.14, h: 2.75, color: '#E8DFD3' }
 };
 
 export const WALL_FEATURE_VARIANTS = {
@@ -50,6 +51,45 @@ export const CHAIR_VARIANTS = {
   'shell-upholstered': 'Upholstered Tub Chair',
   'stacking-wood': 'Minimal Stacking Studio Chair',
   'ergo-mesh': 'Compact Ergonomic Mesh Task'
+};
+
+export const SOFA_VARIANTS = {
+  tailored: 'Tailored',
+  rounded: 'Rounded',
+  armless: 'Armless'
+};
+
+export const COFFEE_TABLE_VARIANTS = {
+  rect: 'Rectangle',
+  round: 'Round',
+  oval: 'Oval'
+};
+
+export const DESK_VARIANTS = {
+  rect: '4-Leg Straight',
+  'rounded-pedestal': 'Rounded + Center Leg'
+};
+
+export const BOOKSHELF_VARIANTS = {
+  cabinet: 'Closed Cabinet',
+  open: 'Open (4 Pillars)'
+};
+
+export const CURTAIN_DRAPE_STATES = {
+  parted: 'Parted',
+  open: 'Open',
+  single: 'One Side',
+  closed: 'Closed'
+};
+
+export const CURTAIN_PART_FITS = {
+  'clear-door': 'Clear Door',
+  full: 'Full Wall'
+};
+
+export const CURTAIN_FABRICS = {
+  opaque: 'Soft Blackout',
+  sheer: 'Sheer Linen'
 };
 
 export const FURNITURE_COLOR_SWATCHES = [
