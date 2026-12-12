@@ -79,11 +79,11 @@
     ]
   },
   "finishes": {
-    "wallColor": "#F4EFE6",
+    "wallColor": "#E8E2D5",
     "floorType": "terrazzo",
     "woodTone": "#B68D65"
   },
-  "activePresetId": "option-a-folding",
+  "activePresetId": "option-e-banquette-bricks",
   "presets": [
     {
       "id": "option-0-empty",
@@ -2764,7 +2764,7 @@
       "showLedCove": false,
       "finishes": {
         "wallColor": "#E8E2D5",
-        "floorType": "oak",
+        "floorType": "terrazzo",
         "woodTone": "#B68D65"
       },
       "partition": {
@@ -2884,10 +2884,10 @@
           "h": 2.45,
           "rot": 180,
           "color": "#C49A6C",
+          "variant": "open",
           "tableLamps": [
-            "front-left"
-          ],
-          "variant": "open"
+            "center"
+          ]
         },
         {
           "id": "f-1797027576627-322",
@@ -2973,7 +2973,7 @@
         {
           "id": "f-1797027823338-177",
           "type": "acoustic-panel",
-          "label": "Framed Acoustic Art",
+          "label": "Framed Wall Mirror",
           "x": 2.31,
           "y": 3.18,
           "w": 1.25,
@@ -2981,7 +2981,7 @@
           "h": 0.77,
           "rot": 180,
           "color": "#D8CFC2",
-          "variant": "art"
+          "variant": "mirror"
         },
         {
           "id": "f-1797028955688-674",
@@ -3021,14 +3021,14 @@
           "rot": 180,
           "color": "#C49A6C",
           "tableLamps": [
-            "front-left"
+            "center"
           ],
           "variant": "open"
         },
         {
           "id": "f-1797032664365-164",
           "type": "acoustic-panel",
-          "label": "Framed Wall Mirror",
+          "label": "Whiteboard",
           "x": 1.95,
           "y": 0,
           "w": 2.04,
@@ -3036,7 +3036,7 @@
           "h": 1.13,
           "rot": 0,
           "color": "#D8CFC2",
-          "variant": "mirror"
+          "variant": "whiteboard"
         },
         {
           "id": "f-1797033803323-523",
@@ -3053,7 +3053,7 @@
         {
           "id": "f-1797034379098-787",
           "type": "acoustic-panel",
-          "label": "Framed Wall Mirror",
+          "label": "Framed Acoustic Art",
           "x": 0.41,
           "y": 3.18,
           "w": 0.7,
@@ -3061,7 +3061,7 @@
           "h": 1.15,
           "rot": 180,
           "color": "#D8CFC2",
-          "variant": "mirror"
+          "variant": "art"
         },
         {
           "id": "f-1797034415878-954",
@@ -3138,7 +3138,7 @@
           "h": 2.8,
           "rot": 270,
           "color": "#E8DFD3",
-          "variant": "single",
+          "variant": "closed",
           "fabric": "sheer",
           "mount": "partition",
           "partFit": "clear-door"
